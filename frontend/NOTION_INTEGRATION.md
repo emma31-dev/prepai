@@ -724,7 +724,7 @@ export class NotionDatabaseService {
             {
               type: 'text',
               text: {
-                content: `Question ${index + 1}: ${isCorrect ? '✅' : '❌'}`
+                content: `Question ${index + 1}: ${isCorrect ? 'Correct' : 'Incorrect'}`
               }
             }
           ],
@@ -1119,7 +1119,7 @@ export const NotionDashboard: React.FC = () => {
           </button>
         ) : (
           <div className="text-green-300">
-            ✅ Notion workspace configured
+            Notion workspace configured
           </div>
         )}
       </div>

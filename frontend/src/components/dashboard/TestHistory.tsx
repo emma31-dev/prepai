@@ -1,7 +1,10 @@
-import { useUserStats } from "../../hooks/useUserStats";
+import { useStats } from "../../contexts/StatsContext";
+import { useNavigate } from "react-router-dom";
+import { AlertTriangle, Trophy, Target, ThumbsUp, TrendingUp, TrendingDown } from 'lucide-react';
 
 const TestHistory = () => {
-  const { stats, isLoading, error } = useUserStats();
+  const { stats, isLoading, error } = useStats();
+  const navigate = useNavigate();
 
   if (isLoading) {
     return (
@@ -28,7 +31,7 @@ const TestHistory = () => {
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
-        <div className="text-red-500 text-4xl mb-4">⚠️</div>
+        <AlertTriangle className="text-red-500 w-12 h-12 mb-4" />
         <h3 className="text-lg font-semibold mb-2" style={{ color: '#171717' }}>
           Failed to load test history
         </h3>
@@ -70,6 +73,7 @@ const TestHistory = () => {
           Complete your first quiz to see your test history here. All your completed tests will be displayed with scores and completion times.
         </p>
         <button
+          onClick={() => navigate('/dashboard/create-quiz')}
           className="mt-6 px-6 py-2 rounded-lg text-sm font-medium text-white transition-colors"
           style={{ backgroundColor: '#581c87' }}
           onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#6b21a8'}
@@ -110,11 +114,11 @@ const TestHistory = () => {
   };
 
   const getScoreIcon = (score: number) => {
-    if (score >= 90) return '🏆';
-    if (score >= 80) return '🎯';
-    if (score >= 70) return '👍';
-    if (score >= 60) return '📈';
-    return '📉';
+    if (score >= 90) return <Trophy size={20} />;
+    if (score >= 80) return <Target size={20} />;
+    if (score >= 70) return <ThumbsUp size={20} />;
+    if (score >= 60) return <TrendingUp size={20} />;
+    return <TrendingDown size={20} />;
   };
 
   return (
@@ -158,7 +162,7 @@ const TestHistory = () => {
             <div className="flex items-center space-x-4">
               <div
                 className="w-10 h-10 rounded-lg flex items-center justify-center text-lg"
-                style={{ backgroundColor: `${getScoreColor(test.score)}20` }}
+                style={{ backgroundColor: `${getScoreColor(test.score)}20`, color: getScoreColor(test.score) }}
               >
                 {getScoreIcon(test.score)}
               </div>

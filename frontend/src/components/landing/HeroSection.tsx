@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 const ArrowIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <line x1="5" y1="12" x2="19" y2="12"/>
@@ -7,7 +9,7 @@ const ArrowIcon = () => (
 
 const HeroSection = () => {
   return (
-    <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
+    <section className="relative pt-20 pb-20 lg:pt-32 lg:pb-32 overflow-hidden">
       {/* Background Blobs */}
       <div 
         className="absolute w-[800px] h-[800px] top-[-200px] right-[-150px] rounded-full opacity-30"
@@ -30,7 +32,7 @@ const HeroSection = () => {
           }}
         >
           <span className="flex h-2 w-2 rounded-full bg-indigo-500 animate-pulse" />
-          AI-Powered Elite Assessment Engine
+          Free Study Tool for Students
         </div>
 
         {/* Heading */}
@@ -38,7 +40,7 @@ const HeroSection = () => {
           className="text-5xl lg:text-7xl font-extrabold mb-8 tracking-tight max-w-4xl mx-auto leading-tight"
           style={{ color: '#2D1B69' }}
         >
-          Instant AI{' '}
+          Turn Your{' '}
           <span 
             style={{ 
               background: 'linear-gradient(to right, #2D1B69, #6366F1)',
@@ -46,7 +48,7 @@ const HeroSection = () => {
               WebkitTextFillColor: 'transparent',
             }}
           >
-            Test Generation
+            Notes Into Quizzes
           </span>
         </h1>
 
@@ -55,13 +57,15 @@ const HeroSection = () => {
           className="text-lg lg:text-xl max-w-2xl mx-auto mb-10 leading-relaxed font-medium"
           style={{ color: '#64748b' }}
         >
-          Elevate your academic workflow. Transform complex study materials into professional elite-level assessments in seconds.
+          Stop stressing about exams. Upload your study materials and get instant practice quizzes 
+          that actually help you learn and remember what matters.
         </p>
 
         {/* CTA Buttons */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-20">
-          <button 
-            className="w-full sm:w-auto px-10 py-4 rounded-full font-bold text-lg flex items-center justify-center gap-2 group text-white transition-all"
+          <Link
+            to="/auth/signup"
+            className="w-full sm:w-auto px-10 py-4 rounded-full font-bold text-lg flex items-center justify-center gap-2 group text-white transition-all no-underline"
             style={{ 
               backgroundColor: '#F97316',
               boxShadow: '0 4px 14px 0 rgba(249, 115, 22, 0.3)',
@@ -75,11 +79,11 @@ const HeroSection = () => {
               e.currentTarget.style.transform = 'scale(1)';
             }}
           >
-            Start Generating 
+            Start Studying Smarter 
             <span className="group-hover:translate-x-1 transition-transform">
               <ArrowIcon />
             </span>
-          </button>
+          </Link>
           <button 
             className="w-full sm:w-auto px-10 py-4 rounded-full font-bold text-lg transition-all"
             style={{ 
@@ -89,7 +93,7 @@ const HeroSection = () => {
               color: '#2D1B69',
             }}
           >
-            Watch Demo
+            See How It Works
           </button>
         </div>
 
@@ -111,8 +115,8 @@ const HeroSection = () => {
               </svg>
             </div>
             <div className="text-left">
-              <p className="text-[10px] font-bold uppercase" style={{ color: '#64748b' }}>Status</p>
-              <p className="text-sm font-bold" style={{ color: '#2D1B69' }}>120 CBT Questions</p>
+              <p className="text-[10px] font-bold uppercase" style={{ color: '#64748b' }}>Quiz Ready</p>
+              <p className="text-sm font-bold" style={{ color: '#2D1B69' }}>25 Questions Generated</p>
             </div>
           </div>
 
@@ -164,16 +168,16 @@ const HeroSection = () => {
             }}
           >
             <div className="flex items-center justify-between mb-4">
-              <span className="font-bold" style={{ color: '#2D1B69' }}>Generation Progress</span>
-              <span className="text-sm font-bold" style={{ color: '#4F46E5' }}>84%</span>
+              <span className="font-bold" style={{ color: '#2D1B69' }}>Study Progress</span>
+              <span className="text-sm font-bold" style={{ color: '#4F46E5' }}>78%</span>
             </div>
             <div className="w-full rounded-full h-2 mb-2" style={{ backgroundColor: 'rgba(238, 242, 255, 1)' }}>
               <div 
-                className="h-2 rounded-full w-[84%]"
+                className="h-2 rounded-full w-[78%]"
                 style={{ background: 'linear-gradient(to right, #2D1B69, #6366F1)' }}
               />
             </div>
-            <p className="text-xs" style={{ color: '#64748b' }}>Processing analytical depth...</p>
+            <p className="text-xs" style={{ color: '#64748b' }}>Biology Chapter 5 - Almost there!</p>
           </div>
         </div>
       </div>

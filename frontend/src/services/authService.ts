@@ -29,7 +29,7 @@ export interface LoginResponse {
     fullName: string;
     avatarUrl: string | null;
     age: number | null;
-    planType: 'free' | 'pro' | 'premium';
+    accountType: 'standard' | 'student' | 'educator';
     emailVerified: boolean;
   };
   session?: {
@@ -48,7 +48,7 @@ export interface UpdateProfileRequest {
   userId: string;
   age?: number;
   avatarUrl?: string;
-  planType?: 'free' | 'pro' | 'premium';
+  accountType?: 'standard' | 'student' | 'educator';
   fullName?: string;
 }
 
@@ -61,7 +61,7 @@ export interface UpdateProfileResponse {
     fullName: string;
     avatarUrl: string | null;
     age: number | null;
-    planType: 'free' | 'pro' | 'premium';
+    accountType: 'standard' | 'student' | 'educator';
     emailVerified: boolean;
   };
 }
@@ -75,7 +75,7 @@ export interface SessionResponse {
     fullName: string;
     avatarUrl: string | null;
     age: number | null;
-    planType: 'free' | 'pro' | 'premium';
+    accountType: 'standard' | 'student' | 'educator';
     emailVerified: boolean;
   };
 }

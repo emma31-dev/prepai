@@ -2,6 +2,7 @@ import { useAtom } from 'jotai';
 import { notificationSettingsAtom } from '../../store/settingsAtoms';
 import { useThemeColors } from '../../hooks/useTheme';
 import SettingsExport from './SettingsExport';
+import IntegrationsSettings from './IntegrationsSettings';
 
 const PreferencesContent = () => {
   const [notifications, setNotifications] = useAtom(notificationSettingsAtom);
@@ -96,6 +97,9 @@ const PreferencesContent = () => {
           </div>
         </div>
       </div>
+
+      {/* Integrations Section */}
+      <IntegrationsSettings />
 
       {/* Account Section */}
       <div className="rounded-2xl p-6 shadow-sm" style={{ backgroundColor: colors.surface }}>

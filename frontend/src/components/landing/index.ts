@@ -6,3 +6,6 @@ export { default as LandingFooter } from "./LandingFooter";
 export { default as BackgroundBlobs } from "./BackgroundBlobs";
 export { default as ShowcaseSection } from "./ShowcaseSection";
 export { default as StatsSection } from "./StatsSection";
+export { default as IntegrationsSection } from "./IntegrationsSection";
+export { default as ProctoringSection } from "./ProctoringSection";
+export { default as PremiumFeaturesSection } from "./PremiumFeaturesSection";

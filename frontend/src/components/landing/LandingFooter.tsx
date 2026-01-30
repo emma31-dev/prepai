@@ -120,7 +120,7 @@ const LandingFooter = () => {
           className="pt-8 border-t text-center text-xs font-medium"
           style={{ borderColor: 'rgba(199, 210, 254, 0.5)', color: 'rgba(49, 46, 129, 0.4)' }}
         >
-          © 2024 Prep Labs Elite AI. Engineered for Academic Excellence.
+          © 2026 Prep Labs Elite AI. Engineered for Academic Excellence.
         </div>
       </div>
     </footer>

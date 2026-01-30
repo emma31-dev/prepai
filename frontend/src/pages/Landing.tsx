@@ -9,6 +9,9 @@ import {
   BackgroundBlobs,
   ShowcaseSection,
   StatsSection,
+  IntegrationsSection,
+  ProctoringSection,
+  PremiumFeaturesSection,
 } from "../components/landing";
 
 const Landing = () => {
@@ -39,6 +42,15 @@ const Landing = () => {
         <LogoStrip />
         <section id="features">
           <FeaturesSection />
+        </section>
+        <section id="integrations">
+          <IntegrationsSection />
+        </section>
+        <section id="proctoring">
+          <ProctoringSection />
+        </section>
+        <section id="premium">
+          <PremiumFeaturesSection />
         </section>
         <section id="solutions">
           <ShowcaseSection />

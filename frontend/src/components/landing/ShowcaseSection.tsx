@@ -4,6 +4,8 @@ const CheckIcon = () => (
   </svg>
 );
 
+import { Link } from 'react-router-dom';
+
 const ArrowIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <line x1="7" y1="17" x2="17" y2="7"/>
@@ -118,12 +120,13 @@ const ShowcaseSection = () => {
               ))}
             </ul>
             <div className="flex items-center gap-6">
-              <button 
-                className="px-8 py-3 rounded-full font-bold text-white"
+              <Link
+                to="/auth/signup"
+                className="px-8 py-3 rounded-full font-bold text-white no-underline"
                 style={{ backgroundColor: '#F97316', boxShadow: '0 4px 14px 0 rgba(249, 115, 22, 0.3)' }}
               >
-                Try Elite Demo
-              </button>
+                Get started
+              </Link>
               <a 
                 href="#" 
                 className="font-bold flex items-center gap-2 transition-colors"

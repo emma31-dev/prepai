@@ -1,15 +1,31 @@
 import { useAtom } from "jotai";
+import { useNavigate } from "react-router-dom";
 import { userAtom } from "../../store/authAtoms";
-import { useUserStats } from "../../hooks/useUserStats";
+import { useStats } from "../../contexts/StatsContext";
 
 const HomeContent = () => {
   const [user] = useAtom(userAtom);
-  const { stats, isLoading } = useUserStats();
+  const navigate = useNavigate();
+  const { stats, isLoading, error } = useStats();
   
+  // Handle "Go to Latest Test" button click
+  const handleGoToLatestTest = () => {
+    const testHistory = stats?.testHistory || [];
+    
+    if (testHistory.length === 0) {
+      // No tests available, navigate to History tab to show empty state
+      navigate('/dashboard/history');
+    } else {
+      // Navigate to history tab to show the latest test
+      // In the future, this could navigate to a specific test review page
+      navigate('/dashboard/history');
+    }
+  };
+
   // Get first name for greeting
   const firstName = user?.fullName?.split(' ')[0] || 'User';
   
-  // Use real test history data
+  // Use real test history data with fallback
   const recentActivity = stats?.testHistory?.slice(0, 3).map((test, index) => ({
     id: index + 1,
     title: test.title,
@@ -21,8 +37,8 @@ const HomeContent = () => {
     color: getScoreColor(test.score),
   })) || [];
 
-  // Calculate subject mastery from test history
-  const subjectMastery = calculateSubjectMastery(stats?.testHistory || []);
+  // Calculate subject mastery from backend stats
+  const subjectMastery = calculateSubjectMastery();
 
   // Helper functions
   function formatTimeAgo(dateString: string): string {
@@ -57,8 +73,11 @@ const HomeContent = () => {
     return "#dc2626";
   }
 
-  function calculateSubjectMastery(testHistory: any[]): Array<{subject: string, progress: number, color: string}> {
-    if (!testHistory || testHistory.length === 0) {
+  function calculateSubjectMastery(): Array<{subject: string, progress: number, color: string}> {
+    // Use backend-calculated subject performance data if available
+    const subjectPerformance = stats?.subjectPerformance;
+    
+    if (!subjectPerformance || Object.keys(subjectPerformance).length === 0) {
       return [
         { subject: "Mathematics", progress: 0, color: "#581c87" },
         { subject: "English", progress: 0, color: "#ea580c" },
@@ -67,62 +86,105 @@ const HomeContent = () => {
       ];
     }
 
-    const subjectScores: Record<string, number[]> = {};
+    // Map backend categories to display names and colors
+    const subjectMapping = {
+      'math': { name: "Mathematics", color: "#581c87" },
+      'english': { name: "English", color: "#ea580c" },
+      'science': { name: "Science", color: "#2563eb" },
+      'history': { name: "History", color: "#16a34a" },
+      'geography': { name: "Geography", color: "#16a34a" },
+      'other': { name: "Other", color: "#6b7280" },
+    };
+
+    // Convert backend data to display format
+    const subjectMasteryData: Array<{subject: string, progress: number, color: string}> = [];
     
-    testHistory.forEach(test => {
-      const title = test.title.toLowerCase();
-      let subject = "Other";
+    // Always show the main subjects, even if no data
+    const mainSubjects = ['math', 'english', 'science', 'history'];
+    
+    mainSubjects.forEach(category => {
+      const mapping = subjectMapping[category as keyof typeof subjectMapping];
+      const performance = subjectPerformance[category];
       
-      if (title.includes('math') || title.includes('algebra') || title.includes('calculus')) {
-        subject = "Mathematics";
-      } else if (title.includes('english') || title.includes('literature') || title.includes('writing')) {
-        subject = "English";
-      } else if (title.includes('science') || title.includes('physics') || title.includes('chemistry') || title.includes('biology')) {
-        subject = "Science";
-      } else if (title.includes('history') || title.includes('geography')) {
-        subject = "History";
+      if (performance && performance.scores.length > 0) {
+        const averageScore = Math.round(
+          performance.scores.reduce((sum, score) => sum + score, 0) / performance.scores.length
+        );
+        subjectMasteryData.push({
+          subject: mapping.name,
+          progress: averageScore,
+          color: mapping.color
+        });
+      } else {
+        subjectMasteryData.push({
+          subject: mapping.name,
+          progress: 0,
+          color: mapping.color
+        });
       }
-      
-      if (!subjectScores[subject]) {
-        subjectScores[subject] = [];
-      }
-      subjectScores[subject].push(test.score);
     });
 
-    const subjects = [
-      { name: "Mathematics", color: "#581c87" },
-      { name: "English", color: "#ea580c" },
-      { name: "Science", color: "#2563eb" },
-      { name: "History", color: "#16a34a" },
-    ];
+    // Add any additional subjects that have data but aren't in main subjects
+    Object.entries(subjectPerformance).forEach(([category, performance]) => {
+      if (!mainSubjects.includes(category) && performance.scores.length > 0) {
+        const mapping = subjectMapping[category as keyof typeof subjectMapping] || subjectMapping.other;
+        const averageScore = Math.round(
+          performance.scores.reduce((sum, score) => sum + score, 0) / performance.scores.length
+        );
+        subjectMasteryData.push({
+          subject: mapping.name,
+          progress: averageScore,
+          color: mapping.color
+        });
+      }
+    });
 
-    return subjects.map(subject => ({
-      subject: subject.name,
-      progress: subjectScores[subject.name] 
-        ? Math.round(subjectScores[subject.name].reduce((sum, score) => sum + score, 0) / subjectScores[subject.name].length)
-        : 0,
-      color: subject.color
-    }));
+    return subjectMasteryData;
   }
 
-  // Loading state
+  // Loading state - show a faster, simpler skeleton
   if (isLoading) {
     return (
       <div className="space-y-6">
-        {/* Loading skeleton */}
-        <div className="rounded-2xl p-6 md:p-8 bg-gray-200 animate-pulse h-32"></div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="bg-gray-200 animate-pulse rounded-xl h-40"></div>
+        {/* Welcome Banner Skeleton */}
+        <div
+          className="rounded-2xl p-6 md:p-8 animate-pulse"
+          style={{ background: "linear-gradient(135deg, #581c87 0%, #7c3aed 100%)" }}
+        >
+          <div className="max-w-lg">
+            <div className="w-24 h-6 bg-white/20 rounded mb-4"></div>
+            <div className="w-64 h-8 bg-white/20 rounded mb-2"></div>
+            <div className="w-80 h-4 bg-white/20 rounded mb-6"></div>
+            <div className="w-32 h-10 bg-white/20 rounded"></div>
+          </div>
+        </div>
+
+        {/* Quick skeleton for stats */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="bg-white rounded-2xl p-6 animate-pulse">
+              <div className="w-16 h-16 bg-gray-200 rounded-full mx-auto mb-4"></div>
+              <div className="w-20 h-4 bg-gray-200 rounded mx-auto"></div>
+            </div>
           ))}
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {[...Array(2)].map((_, i) => (
-            <div key={i} className="bg-gray-200 animate-pulse rounded-xl h-64"></div>
+
+        {/* Quick actions skeleton */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="bg-gray-100 rounded-xl p-4 animate-pulse">
+              <div className="w-8 h-8 bg-gray-200 rounded mx-auto mb-2"></div>
+              <div className="w-16 h-4 bg-gray-200 rounded mx-auto"></div>
+            </div>
           ))}
         </div>
       </div>
     );
+  }
+
+  // Error state - show dashboard with default data
+  if (error) {
+    console.warn('Dashboard showing with limited data due to:', error);
   }
 
   // Circular Progress Component
@@ -234,10 +296,11 @@ const HomeContent = () => {
             Your personalized study plan is ready. You've completed 12 mock tests this week. Keep it up!
           </p>
           <button
+            onClick={handleGoToLatestTest}
             className="px-6 py-2.5 font-bold rounded-xl transition-all hover:shadow-lg"
             style={{ backgroundColor: "#ffffff", color: "#581c87" }}
           >
-            Go to Latest Test
+            {(stats?.testHistory?.length || 0) > 0 ? "Go to Latest Test" : "View Test History"}
           </button>
         </div>
 
@@ -270,9 +333,18 @@ const HomeContent = () => {
           style={{ backgroundColor: "#ffffff" }}
         >
           <h3 className="text-sm font-semibold mb-4 self-start" style={{ color: "#737373" }}>
-            Your score looks good!
+            {(stats?.todaysTestCount || 0) > 0 ? "Today's Performance" : "Your score looks good!"}
           </h3>
-          <CircularProgress percentage={72} color="#581c87" label="Overall Score" sublabel="Above Average" />
+          <CircularProgress 
+            percentage={stats?.todaysAverageScore || 0} 
+            color="#581c87" 
+            label="Overall Score" 
+            sublabel={
+              (stats?.todaysTestCount || 0) > 0 
+                ? `${stats?.todaysTestCount} test${(stats?.todaysTestCount || 0) > 1 ? 's' : ''} today`
+                : "No tests today"
+            } 
+          />
         </div>
 
         {/* Subject Mastery */}
@@ -307,17 +379,62 @@ const HomeContent = () => {
       {/* Quick Actions */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Start Mock Test", icon: "🚀", color: "#ea580c", bg: "#fff7ed" },
-          { label: "Create Quiz", icon: "✨", color: "#581c87", bg: "#faf5ff" },
-          { label: "View Resources", icon: "📚", color: "#2563eb", bg: "#eff6ff" },
-          { label: "Check Analytics", icon: "📊", color: "#16a34a", bg: "#f0fdf4" },
+          { 
+            label: "Start Mock Test", 
+            icon: (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+            ), 
+            color: "#ea580c", 
+            bg: "#fff7ed",
+            onClick: () => navigate('/dashboard/create-quiz')
+          },
+          { 
+            label: "Create Quiz", 
+            icon: (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            ), 
+            color: "#581c87", 
+            bg: "#faf5ff",
+            onClick: () => navigate('/dashboard/create-quiz')
+          },
+          { 
+            label: "View Resources", 
+            icon: (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              </svg>
+            ), 
+            color: "#2563eb", 
+            bg: "#eff6ff",
+            onClick: () => navigate('/dashboard/resources')
+          },
+          { 
+            label: "Check Analytics", 
+            icon: (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="18" y1="20" x2="18" y2="10"/>
+                <line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+            ), 
+            color: "#16a34a", 
+            bg: "#f0fdf4",
+            onClick: () => navigate('/dashboard/history')
+          },
         ].map((action, index) => (
           <button
             key={index}
+            onClick={action.onClick}
             className="p-4 rounded-xl flex flex-col items-center gap-2 transition-all hover:scale-105"
             style={{ backgroundColor: action.bg }}
           >
-            <span className="text-2xl">{action.icon}</span>
+            <span style={{ color: action.color }}>{action.icon}</span>
             <span className="text-sm font-semibold" style={{ color: action.color }}>
               {action.label}
             </span>
@@ -331,7 +448,11 @@ const HomeContent = () => {
           <h3 className="text-lg font-bold" style={{ color: "#171717" }}>
             Recent Activity
           </h3>
-          <button className="text-sm font-semibold" style={{ color: "#ea580c" }}>
+          <button 
+            onClick={() => navigate('/dashboard/history')}
+            className="text-sm font-semibold" 
+            style={{ color: "#ea580c" }}
+          >
             View all
           </button>
         </div>
@@ -448,7 +569,11 @@ const HomeContent = () => {
         >
           <h3 className="text-xs font-bold uppercase tracking-wider mb-4 text-orange-100">Your Streak</h3>
           <div className="text-center py-6">
-            <div className="text-6xl mb-2">🔥</div>
+            <div className="mb-2">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mx-auto text-white">
+                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+              </svg>
+            </div>
             <div className="text-4xl font-bold text-white mb-1">
               {stats?.streakCount || 0} Days
             </div>

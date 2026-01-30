@@ -3,7 +3,6 @@ import { Provider } from 'jotai';
 import './App.css';
 import Dashboard from './pages/Dashboard';
 import Landing from './pages/Landing';
-import Pricing from './pages/Pricing';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import VerifyEmail from './pages/VerifyEmail';
@@ -57,7 +56,6 @@ function App() {
                   <Dashboard />
                 </ProtectedRoute>
               } />
-              <Route path="/pricing" element={<Pricing />} />
               <Route path="/quiz/:id" element={
                 <ProtectedRoute requireEmailVerification={false}>
                   <Quiz />

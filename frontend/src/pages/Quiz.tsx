@@ -370,7 +370,7 @@ const Quiz = () => {
                   color: isCorrect ? "#16a34a" : "#dc2626"
                 }}
               >
-                {isCorrect ? "✓ Correct" : "✗ Incorrect"}
+                {isCorrect ? "Correct" : "Incorrect"}
               </div>
 
               <span className="font-bold text-sm tracking-widest uppercase mb-2 block" style={{ color: "#581c87" }}>

@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 const StatsSection = () => {
   return (
     <section className="py-24 relative overflow-hidden">
@@ -129,12 +131,13 @@ const StatsSection = () => {
                 </p>
               </div>
             </div>
-            <button 
-              className="w-full sm:w-auto px-10 py-4 rounded-full font-bold text-lg text-white"
+            <Link
+              to="/auth/signup"
+              className="w-full sm:w-auto px-10 py-4 rounded-full font-bold text-lg text-white no-underline"
               style={{ backgroundColor: '#F97316', boxShadow: '0 4px 14px 0 rgba(249, 115, 22, 0.3)' }}
             >
               Start Generating Now
-            </button>
+            </Link>
           </div>
         </div>
       </div>

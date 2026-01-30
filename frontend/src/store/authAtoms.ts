@@ -10,12 +10,23 @@ export interface User {
   fullName: string;
   avatarUrl: string | null;
   age: number | null;
-  planType: 'free' | 'pro' | 'premium';
+  accountType: 'standard' | 'student' | 'educator';
   emailVerified: boolean;
   // Statistics
   streakCount?: number;
   bestStreak?: number;
   totalTestsTaken?: number;
+  // Integrations
+  integrations?: {
+    google?: {
+      connected: boolean;
+      email?: string;
+    };
+    notion?: {
+      connected: boolean;
+      workspaceId?: string;
+    };
+  };
 }
 
 /**

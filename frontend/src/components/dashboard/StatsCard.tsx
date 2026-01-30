@@ -1,7 +1,8 @@
-import { useUserStats } from '../../hooks/useUserStats';
+import { useStats } from '../../contexts/StatsContext';
+import { Flame, Trophy, FileText, BarChart3 } from 'lucide-react';
 
 const StatsCard = () => {
-  const { stats, isLoading, error } = useUserStats();
+  const { stats, isLoading } = useStats();
 
   if (isLoading) {
     return (
@@ -22,48 +23,34 @@ const StatsCard = () => {
     );
   }
 
-  if (error) {
-    return (
-      <div className="bg-white rounded-xl p-6 shadow-sm">
-        <h3 className="text-lg font-semibold mb-4" style={{ color: '#1f2937' }}>
-          Statistics
-        </h3>
-        <div className="text-center py-8">
-          <div className="text-red-500 mb-2">⚠️</div>
-          <p className="text-sm text-gray-500">Failed to load statistics</p>
-        </div>
-      </div>
-    );
-  }
-
   if (!stats) {
     return null;
   }
 
   const statItems = [
     {
-      icon: '🔥',
+      icon: 'Flame',
       value: stats.streakCount,
       label: 'Current Streak',
       color: '#f59e0b',
       bgColor: '#fef3c7',
     },
     {
-      icon: '🏆',
+      icon: 'Trophy',
       value: stats.bestStreak,
       label: 'Best Streak',
       color: '#10b981',
       bgColor: '#d1fae5',
     },
     {
-      icon: '📝',
+      icon: 'FileText',
       value: stats.totalTestsTaken,
       label: 'Tests Taken',
       color: '#3b82f6',
       bgColor: '#dbeafe',
     },
     {
-      icon: '📊',
+      icon: 'BarChart3',
       value: `${stats.averageScore}%`,
       label: 'Avg Score',
       color: '#8b5cf6',
@@ -84,7 +71,12 @@ const StatsCard = () => {
             className="text-center p-4 rounded-lg"
             style={{ backgroundColor: item.bgColor }}
           >
-            <div className="text-2xl mb-2">{item.icon}</div>
+            <div className="text-2xl mb-2">
+              {item.icon === 'Flame' && <Flame size={24} style={{ color: item.color }} />}
+              {item.icon === 'Trophy' && <Trophy size={24} style={{ color: item.color }} />}
+              {item.icon === 'FileText' && <FileText size={24} style={{ color: item.color }} />}
+              {item.icon === 'BarChart3' && <BarChart3 size={24} style={{ color: item.color }} />}
+            </div>
             <div
               className="text-2xl font-bold mb-1"
               style={{ color: item.color }}

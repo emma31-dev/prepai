@@ -44,7 +44,7 @@ export const VerificationStep: React.FC<VerificationStepProps> = ({
             fullName: session.user.user_metadata?.full_name || '',
             avatarUrl: null,
             age: null,
-            planType: 'free',
+            accountType: 'standard',
             emailVerified: true,
           },
           accessToken: session.access_token,
@@ -166,7 +166,7 @@ export const VerificationStep: React.FC<VerificationStepProps> = ({
         {isVerified && (
           <div className="rounded-md bg-green-50 p-4 border border-green-200">
             <div className="text-sm text-green-700">
-              ✓ Email verified successfully! You can now continue.
+              Email verified successfully! You can now continue.
             </div>
           </div>
         )}

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 
 interface ProfileCardProps {
   name: string;
-  className?: string;
+  accountType?: string;
   studentId: string;
   avatar?: string | null;
   onAvatarChange?: (file: File) => Promise<void>;
@@ -11,7 +11,7 @@ interface ProfileCardProps {
 
 const ProfileCard = ({ 
   name = "User",
-  className = "Free Plan",
+  accountType = "Standard Account",
   studentId = "N/A",
   avatar,
   onAvatarChange,
@@ -144,7 +144,7 @@ const ProfileCard = ({
       <div className="text-white">
         <h1 className="text-3xl font-semibold mb-1">{name}</h1>
         <p className="text-white/80 text-lg">
-          {className} <span className="mx-2">|</span> ID: {studentId}
+          {accountType} <span className="mx-2">|</span> ID: {studentId}
         </p>
         {onAvatarChange && (
           <p className="text-white/60 text-sm mt-1">Click avatar to change photo</p>

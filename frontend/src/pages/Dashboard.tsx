@@ -9,6 +9,7 @@ import ThemeContent from "../components/dashboard/ThemeContent";
 import HistoryContent from "../components/dashboard/HistoryContent";
 import ResourcesContent from "../components/dashboard/ResourcesContent";
 import QuizzesContent from "../components/dashboard/QuizzesContent";
+import { StatsProvider } from "../contexts/StatsContext";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -88,42 +89,44 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="flex h-screen" style={{ backgroundColor: '#f5f5f5' }}>
-      {/* Sidebar */}
-      <Sidebar 
-        activeItem={activeView} 
-        onItemClick={handleViewChange}
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-      />
-
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <Header
-          onMenuClick={() => setSidebarOpen(true)}
-          currentView={activeView}
-          viewHistory={viewHistory}
-          onNavigate={handleViewChange}
-          onSearch={handleSearch}
+    <StatsProvider>
+      <div className="flex h-screen" style={{ backgroundColor: '#f5f5f5' }}>
+        {/* Sidebar */}
+        <Sidebar 
+          activeItem={activeView} 
+          onItemClick={handleViewChange}
+          isOpen={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
         />
 
-        {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
-          <Routes>
-            <Route path="/" element={<HomeContent />} />
-            <Route path="/home" element={<HomeContent />} />
-            <Route path="/profile" element={<ProfileContent />} />
-            <Route path="/create-quiz" element={<CreateQuizContent />} />
-            <Route path="/history" element={<HistoryContent />} />
-            <Route path="/quizzes" element={<QuizzesContent />} />
-            <Route path="/resources" element={<ResourcesContent searchQuery={searchQuery} />} />
-            <Route path="/preferences" element={<PreferencesContent />} />
-            <Route path="/theme" element={<ThemeContent />} />
-          </Routes>
-        </main>
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Header */}
+          <Header
+            onMenuClick={() => setSidebarOpen(true)}
+            currentView={activeView}
+            viewHistory={viewHistory}
+            onNavigate={handleViewChange}
+            onSearch={handleSearch}
+          />
+
+          {/* Page Content */}
+          <main className="flex-1 overflow-y-auto p-4 md:p-6">
+            <Routes>
+              <Route path="/" element={<HomeContent />} />
+              <Route path="/home" element={<HomeContent />} />
+              <Route path="/profile" element={<ProfileContent />} />
+              <Route path="/create-quiz" element={<CreateQuizContent />} />
+              <Route path="/history" element={<HistoryContent />} />
+              <Route path="/quizzes" element={<QuizzesContent />} />
+              <Route path="/resources" element={<ResourcesContent searchQuery={searchQuery} />} />
+              <Route path="/preferences" element={<PreferencesContent />} />
+              <Route path="/theme" element={<ThemeContent />} />
+            </Routes>
+          </main>
+        </div>
       </div>
-    </div>
+    </StatsProvider>
   );
 };
 

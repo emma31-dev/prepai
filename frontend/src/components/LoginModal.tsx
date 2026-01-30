@@ -6,6 +6,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { authService } from "../services/authService";
 import { setAuthAtom } from "../store/authAtoms";
+import { ForgotPasswordModal } from "./auth/ForgotPasswordModal";
 import loginPromoImage from "/authImage.png";
 
 // Manual Eye icons
@@ -29,6 +30,7 @@ const LoginModal = () => {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [, updateAuth] = useAtom(setAuthAtom);
   const navigate = useNavigate();
   const location = useLocation();
@@ -133,15 +135,16 @@ const LoginModal = () => {
                   </button>
                 </div>
                 <div className="flex justify-end">
-                  <a
-                    href="#"
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotPassword(true)}
                     className="text-sm transition-colors"
                     style={{ color: '#737373' }}
                     onMouseEnter={(e) => e.currentTarget.style.color = '#fb923c'}
                     onMouseLeave={(e) => e.currentTarget.style.color = '#737373'}
                   >
-                    Forgot Password
-                  </a>
+                    Forgot Password?
+                  </button>
                 </div>
               </div>
 
@@ -228,6 +231,13 @@ const LoginModal = () => {
           
         </div>
       </div>
+
+      {/* Forgot Password Modal */}
+      <ForgotPasswordModal
+        isOpen={showForgotPassword}
+        onClose={() => setShowForgotPassword(false)}
+        onBackToLogin={() => setShowForgotPassword(false)}
+      />
     </div>
   );
 };

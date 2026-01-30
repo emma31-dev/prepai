@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useUserStats } from "../../hooks/useUserStats";
+import { useStats } from "../../contexts/StatsContext";
 
 interface FilterOption {
   id: string;
@@ -8,7 +8,7 @@ interface FilterOption {
 }
 
 const HistoryContent = () => {
-  const { stats, isLoading, error } = useUserStats();
+  const { stats, isLoading, error } = useStats();
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('recent');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -73,7 +73,7 @@ const HistoryContent = () => {
 
   const filteredTests = getFilteredAndSortedTests();
 
-  // Calculate comprehensive statistics
+  // Calculate comprehensive statistics using real data
   const calculateStats = () => {
     if (!stats?.testHistory || stats.testHistory.length === 0) {
       return {
@@ -88,28 +88,24 @@ const HistoryContent = () => {
       };
     }
 
-    const tests = stats.testHistory;
-    const totalTests = tests.length;
-    const avgScore = Math.round(tests.reduce((sum, test) => sum + test.score, 0) / totalTests);
-    const passedTests = tests.filter(test => test.score >= 70).length;
-    const passRate = Math.round((passedTests / totalTests) * 100);
-    const excellentCount = tests.filter(test => test.score >= 90).length;
-
-    // Calculate improvement trend (last 5 vs previous 5)
-    let improvementTrend = 0;
-    if (tests.length >= 10) {
-      const recent5 = tests.slice(0, 5);
-      const previous5 = tests.slice(5, 10);
-      const recentAvg = recent5.reduce((sum, test) => sum + test.score, 0) / 5;
-      const previousAvg = previous5.reduce((sum, test) => sum + test.score, 0) / 5;
-      improvementTrend = Math.round(recentAvg - previousAvg);
-    }
+    // Use backend calculated values when available, otherwise calculate
+    const totalTests = stats.totalTestsCompleted || stats.testHistory.length;
+    const avgScore = stats.averageScore || 0;
+    const passRate = stats.passRate || Math.round((stats.testHistory.filter(test => test.score >= 70).length / totalTests) * 100);
+    const excellentCount = stats.excellentCount || stats.testHistory.filter(test => test.score >= 90).length;
+    const improvementTrend = stats.improvementTrend || 0;
+    
+    // Format total time spent
+    const totalTimeSeconds = stats.totalTimeSpent || 0;
+    const hours = Math.floor(totalTimeSeconds / 3600);
+    const minutes = Math.floor((totalTimeSeconds % 3600) / 60);
+    const totalTime = `${hours}h ${minutes}m`;
 
     return {
       totalTests,
       avgScore,
       passRate,
-      totalTime: "0h 0m", // Would need duration data
+      totalTime,
       bestStreak: stats.bestStreak || 0,
       currentStreak: stats.streakCount || 0,
       excellentCount,
@@ -148,11 +144,42 @@ const HistoryContent = () => {
   };
 
   const getScoreIcon = (score: number) => {
-    if (score >= 90) return '🏆';
-    if (score >= 80) return '🎯';
-    if (score >= 70) return '✅';
-    if (score >= 60) return '📈';
-    return '❌';
+    if (score >= 90) {
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      );
+    }
+    if (score >= 80) {
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      );
+    }
+    if (score >= 70) {
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M20 6L9 17l-5-5"/>
+        </svg>
+      );
+    }
+    if (score >= 60) {
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <line x1="7" y1="17" x2="17" y2="7"/>
+          <polyline points="17,7 17,13 11,7"/>
+        </svg>
+      );
+    }
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    );
   };
 
   const getScoreBadge = (score: number) => {
@@ -163,42 +190,49 @@ const HistoryContent = () => {
     return { text: 'Failed', color: '#dc2626', bg: '#fecaca' };
   };
 
-  // Loading state
+  // Loading state - faster, more specific skeleton
   if (isLoading) {
     return (
       <div className="space-y-6">
-        {/* Stats skeleton */}
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div className="w-32 h-8 bg-gray-200 rounded animate-pulse"></div>
+        </div>
+        
+        {/* Stats grid skeleton */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {[...Array(6)].map((_, i) => (
             <div key={i} className="bg-white rounded-xl p-4 shadow-sm animate-pulse">
-              <div className="h-8 bg-gray-200 rounded mb-2"></div>
-              <div className="h-4 bg-gray-200 rounded"></div>
+              <div className="w-12 h-6 bg-gray-200 rounded mb-2"></div>
+              <div className="w-16 h-4 bg-gray-200 rounded"></div>
             </div>
           ))}
         </div>
         
         {/* Filters skeleton */}
-        <div className="flex gap-4 animate-pulse">
-          <div className="h-10 bg-gray-200 rounded w-32"></div>
-          <div className="h-10 bg-gray-200 rounded w-32"></div>
-          <div className="h-10 bg-gray-200 rounded flex-1"></div>
+        <div className="bg-white rounded-xl p-6 shadow-sm">
+          <div className="flex gap-4">
+            <div className="w-32 h-10 bg-gray-200 rounded animate-pulse"></div>
+            <div className="w-32 h-10 bg-gray-200 rounded animate-pulse"></div>
+            <div className="flex-1 h-10 bg-gray-200 rounded animate-pulse"></div>
+          </div>
         </div>
 
-        {/* List skeleton */}
+        {/* List skeleton - fewer items for faster loading */}
         <div className="space-y-3">
-          {[...Array(8)].map((_, i) => (
+          {[...Array(3)].map((_, i) => (
             <div key={i} className="bg-white rounded-lg p-4 shadow-sm animate-pulse">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-4">
                   <div className="w-12 h-12 bg-gray-200 rounded-lg"></div>
                   <div>
-                    <div className="h-4 bg-gray-200 rounded w-48 mb-2"></div>
-                    <div className="h-3 bg-gray-200 rounded w-32"></div>
+                    <div className="w-48 h-4 bg-gray-200 rounded mb-2"></div>
+                    <div className="w-32 h-3 bg-gray-200 rounded"></div>
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="h-6 bg-gray-200 rounded w-16 mb-1"></div>
-                  <div className="h-4 bg-gray-200 rounded w-12"></div>
+                  <div className="w-16 h-6 bg-gray-200 rounded mb-1"></div>
+                  <div className="w-12 h-4 bg-gray-200 rounded"></div>
                 </div>
               </div>
             </div>
@@ -212,7 +246,11 @@ const HistoryContent = () => {
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
-        <div className="text-red-500 text-6xl mb-4">⚠️</div>
+        <div className="text-red-500 text-6xl mb-4">
+          <svg className="w-16 h-16" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+          </svg>
+        </div>
         <h3 className="text-xl font-semibold mb-2" style={{ color: '#171717' }}>
           Failed to load test history
         </h3>
@@ -297,15 +335,21 @@ const HistoryContent = () => {
         </div>
         
         <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="text-2xl font-bold" style={{ color: '#f59e0b' }}>
-            🏆 {statsData.excellentCount}
+          <div className="flex items-center text-2xl font-bold" style={{ color: '#f59e0b' }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-2">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+            {statsData.excellentCount}
           </div>
           <div className="text-sm" style={{ color: '#737373' }}>Excellent</div>
         </div>
         
         <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="text-2xl font-bold" style={{ color: '#581c87' }}>
-            🔥 {statsData.currentStreak}
+          <div className="flex items-center text-2xl font-bold" style={{ color: '#581c87' }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-2">
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+            </svg>
+            {statsData.currentStreak}
           </div>
           <div className="text-sm" style={{ color: '#737373' }}>Current Streak</div>
         </div>
@@ -313,12 +357,23 @@ const HistoryContent = () => {
         <div className="bg-white rounded-xl p-4 shadow-sm">
           <div className="flex items-center">
             <div 
-              className="text-2xl font-bold"
+              className="text-2xl font-bold flex items-center"
               style={{ 
                 color: statsData.improvementTrend >= 0 ? '#16a34a' : '#dc2626' 
               }}
             >
-              {statsData.improvementTrend >= 0 ? '📈' : '📉'} {Math.abs(statsData.improvementTrend)}%
+              {statsData.improvementTrend >= 0 ? (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1">
+                  <line x1="7" y1="17" x2="17" y2="7"/>
+                  <polyline points="17,7 17,13 11,7"/>
+                </svg>
+              ) : (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1">
+                  <line x1="17" y1="7" x2="7" y2="17"/>
+                  <polyline points="7,17 7,11 13,17"/>
+                </svg>
+              )}
+              {Math.abs(statsData.improvementTrend)}%
             </div>
           </div>
           <div className="text-sm" style={{ color: '#737373' }}>Trend</div>
@@ -381,7 +436,12 @@ const HistoryContent = () => {
       {/* Test History List */}
       {filteredTests.length === 0 ? (
         <div className="bg-white rounded-xl p-12 shadow-sm text-center">
-          <div className="text-4xl mb-4">🔍</div>
+          <div className="mb-4">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mx-auto text-gray-400">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="M21 21l-4.35-4.35"/>
+            </svg>
+          </div>
           <h3 className="text-lg font-semibold mb-2" style={{ color: '#171717' }}>
             No tests found
           </h3>
@@ -451,7 +511,12 @@ const HistoryContent = () => {
       {stats?.testHistory && stats.testHistory.length >= 5 && (
         <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl p-6 border border-purple-100">
           <h3 className="text-lg font-semibold mb-4" style={{ color: '#171717' }}>
-            📊 Performance Insights
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="inline mr-2">
+              <line x1="18" y1="20" x2="18" y2="10"/>
+              <line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+            Performance Insights
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -460,12 +525,17 @@ const HistoryContent = () => {
               </h4>
               <p className="text-sm" style={{ color: '#737373' }}>
                 {statsData.improvementTrend > 0 
-                  ? `You've improved by ${statsData.improvementTrend}% in your last 5 tests! Keep it up! 🚀`
+                  ? `You've improved by ${statsData.improvementTrend}% in your recent tests! Keep it up!`
                   : statsData.improvementTrend < 0
-                  ? `Your scores have dropped by ${Math.abs(statsData.improvementTrend)}% recently. Consider reviewing your study materials. 📚`
-                  : 'Your performance has been consistent. Great job maintaining your level! 👍'
+                  ? `Your scores have dropped by ${Math.abs(statsData.improvementTrend)}% recently. Consider reviewing your study materials.`
+                  : 'Your performance has been consistent. Great job maintaining your level!'
                 }
               </p>
+              {stats.recentActivity && (
+                <div className="mt-2 text-xs" style={{ color: '#737373' }}>
+                  Last 7 days: {stats.recentActivity.testsCompleted} tests, {stats.recentActivity.averageScore}% avg score
+                </div>
+              )}
             </div>
             <div>
               <h4 className="font-medium mb-2" style={{ color: '#581c87' }}>
@@ -473,14 +543,62 @@ const HistoryContent = () => {
               </h4>
               <p className="text-sm" style={{ color: '#737373' }}>
                 {statsData.excellentCount >= 5 
-                  ? `Outstanding! You've achieved excellence in ${statsData.excellentCount} tests! 🏆`
+                  ? `Outstanding! You've achieved excellence in ${statsData.excellentCount} tests!`
                   : statsData.passRate >= 80
-                  ? `Great consistency with ${statsData.passRate}% pass rate! 🎯`
-                  : 'Focus on improving your pass rate for better results. 💪'
+                  ? `Great consistency with ${statsData.passRate}% pass rate!`
+                  : 'Focus on improving your pass rate for better results.'
                 }
               </p>
+              {statsData.totalTime !== "0h 0m" && (
+                <div className="mt-2 text-xs" style={{ color: '#737373' }}>
+                  Total study time: {statsData.totalTime}
+                </div>
+              )}
             </div>
           </div>
+          
+          {/* Subject Performance */}
+          {stats.subjectPerformance && Object.keys(stats.subjectPerformance).length > 0 && (
+            <div className="mt-4">
+              <h4 className="font-medium mb-2" style={{ color: '#581c87' }}>
+                Subject Performance
+              </h4>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                {Object.entries(stats.subjectPerformance).map(([subject, data]) => {
+                  const avgScore = Math.round(data.scores.reduce((sum, score) => sum + score, 0) / data.count);
+                  return (
+                    <div key={subject} className="text-center p-2 rounded-lg" style={{ backgroundColor: 'rgba(255,255,255,0.7)' }}>
+                      <div className="text-sm font-medium capitalize" style={{ color: '#171717' }}>{subject}</div>
+                      <div className="text-lg font-bold" style={{ color: avgScore >= 80 ? '#16a34a' : avgScore >= 60 ? '#f59e0b' : '#dc2626' }}>
+                        {avgScore}%
+                      </div>
+                      <div className="text-xs" style={{ color: '#737373' }}>{data.count} tests</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          
+          {/* Difficulty Performance */}
+          {stats.difficultyPerformance && Object.keys(stats.difficultyPerformance).length > 0 && (
+            <div className="mt-4">
+              <h4 className="font-medium mb-2" style={{ color: '#581c87' }}>
+                Performance by Difficulty
+              </h4>
+              <div className="grid grid-cols-3 gap-2">
+                {Object.entries(stats.difficultyPerformance).map(([difficulty, data]) => (
+                  <div key={difficulty} className="text-center p-2 rounded-lg" style={{ backgroundColor: 'rgba(255,255,255,0.7)' }}>
+                    <div className="text-sm font-medium capitalize" style={{ color: '#171717' }}>{difficulty}</div>
+                    <div className="text-lg font-bold" style={{ color: data.averageScore >= 80 ? '#16a34a' : data.averageScore >= 60 ? '#f59e0b' : '#dc2626' }}>
+                      {data.averageScore}%
+                    </div>
+                    <div className="text-xs" style={{ color: '#737373' }}>{data.testCount} tests</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

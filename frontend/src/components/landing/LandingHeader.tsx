@@ -41,21 +41,20 @@ const LandingHeader = () => {
             onClick={() => scrollToSection('features')}
             className="hover:text-indigo-600 transition-colors cursor-pointer bg-transparent border-none"
           >
-            Product
+            Features
           </button>
           <button 
-            onClick={() => scrollToSection('solutions')}
+            onClick={() => scrollToSection('integrations')}
             className="hover:text-indigo-600 transition-colors cursor-pointer bg-transparent border-none"
           >
-            Solutions
+            Integrations
           </button>
-          <Link 
-            to="/pricing"
-            className="hover:text-indigo-600 transition-colors"
-            style={{ color: location.pathname === '/pricing' ? '#4F46E5' : undefined }}
+          <button 
+            onClick={() => scrollToSection('proctoring')}
+            className="hover:text-indigo-600 transition-colors cursor-pointer bg-transparent border-none"
           >
-            Pricing
-          </Link>
+            Security
+          </button>
           <button 
             onClick={() => scrollToSection('resources')}
             className="hover:text-indigo-600 transition-colors cursor-pointer bg-transparent border-none"
