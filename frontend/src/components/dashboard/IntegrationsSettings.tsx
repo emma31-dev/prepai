@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useThemeColors } from '../../hooks/useTheme';
 
 const GoogleIcon = () => (

@@ -12,10 +12,10 @@ const ProfileContent = () => {
   const [, updateAuth] = useAtom(setAuthAtom);
   const [isUploading, setIsUploading] = useState(false);
 
-  // Format the account type for display
-  const formatAccountType = (accountType: string | undefined) => {
-    if (!accountType) return "Standard";
-    return accountType.charAt(0).toUpperCase() + accountType.slice(1);
+  // Format the plan type for display
+  const formatPlanType = (planType: string | undefined) => {
+    if (!planType) return "Free";
+    return planType.charAt(0).toUpperCase() + planType.slice(1);
   };
 
   const handleAvatarChange = async (file: File) => {
@@ -54,7 +54,7 @@ const ProfileContent = () => {
 
   const basicDetails = [
     { label: "Age", value: user?.age ? `${user.age} years` : "Not set" },
-    { label: "Account Type", value: formatAccountType(user?.accountType) },
+    { label: "Plan Type", value: formatPlanType(user?.planType) },
     { label: "Email", value: user?.email || "Not set" },
   ];
 
@@ -63,7 +63,7 @@ const ProfileContent = () => {
       {/* Profile Card */}
       <ProfileCard
         name={user?.fullName || "User"}
-        accountType={formatAccountType(user?.accountType)}
+        accountType={formatPlanType(user?.planType)}
         studentId={user?.id?.slice(0, 8).toUpperCase() || "N/A"}
         avatar={user?.avatarUrl || undefined}
         onAvatarChange={handleAvatarChange}

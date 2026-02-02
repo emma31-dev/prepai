@@ -77,6 +77,9 @@ const HomeContent = () => {
     // Use backend-calculated subject performance data if available
     const subjectPerformance = stats?.subjectPerformance;
     
+    // Debug: Log the subject performance data
+    console.log('Subject Performance Data:', subjectPerformance);
+    
     if (!subjectPerformance || Object.keys(subjectPerformance).length === 0) {
       return [
         { subject: "Mathematics", progress: 0, color: "#581c87" },
@@ -86,11 +89,22 @@ const HomeContent = () => {
       ];
     }
 
-    // Map backend categories to display names and colors
+    // Map backend categories to display names and colors (with variations)
     const subjectMapping = {
       'math': { name: "Mathematics", color: "#581c87" },
+      'mathematics': { name: "Mathematics", color: "#581c87" },
+      'maths': { name: "Mathematics", color: "#581c87" },
+      'algebra': { name: "Mathematics", color: "#581c87" },
+      'calculus': { name: "Mathematics", color: "#581c87" },
+      'geometry': { name: "Mathematics", color: "#581c87" },
       'english': { name: "English", color: "#ea580c" },
+      'literature': { name: "English", color: "#ea580c" },
+      'language': { name: "English", color: "#ea580c" },
+      'writing': { name: "English", color: "#ea580c" },
       'science': { name: "Science", color: "#2563eb" },
+      'physics': { name: "Science", color: "#2563eb" },
+      'chemistry': { name: "Science", color: "#2563eb" },
+      'biology': { name: "Science", color: "#2563eb" },
       'history': { name: "History", color: "#16a34a" },
       'geography': { name: "Geography", color: "#16a34a" },
       'other': { name: "Other", color: "#6b7280" },
@@ -100,7 +114,10 @@ const HomeContent = () => {
     const subjectMasteryData: Array<{subject: string, progress: number, color: string}> = [];
     
     // Always show the main subjects, even if no data
-    const mainSubjects = ['math', 'english', 'science', 'history'];
+    const mainSubjects = ['math', 'mathematics', 'maths', 'english', 'science', 'history'];
+    
+    // Debug: Log what categories we have in the data
+    console.log('Available categories:', Object.keys(subjectPerformance));
     
     mainSubjects.forEach(category => {
       const mapping = subjectMapping[category as keyof typeof subjectMapping];
@@ -110,16 +127,40 @@ const HomeContent = () => {
         const averageScore = Math.round(
           performance.scores.reduce((sum, score) => sum + score, 0) / performance.scores.length
         );
+        
+        // Debug: Log what we're adding
+        console.log(`Adding ${mapping.name}: ${averageScore}% from category ${category}`);
+        
+        // Check if we already have this subject (to avoid duplicates)
+        const existingIndex = subjectMasteryData.findIndex(item => item.subject === mapping.name);
+        if (existingIndex >= 0) {
+          // Update existing entry with higher score or combine scores
+          const existingScore = subjectMasteryData[existingIndex].progress;
+          subjectMasteryData[existingIndex].progress = Math.max(existingScore, averageScore);
+        } else {
+          subjectMasteryData.push({
+            subject: mapping.name,
+            progress: averageScore,
+            color: mapping.color
+          });
+        }
+      }
+    });
+    
+    // Ensure we always have the main 4 subjects, even with 0%
+    const requiredSubjects = [
+      { name: "Mathematics", color: "#581c87" },
+      { name: "English", color: "#ea580c" },
+      { name: "Science", color: "#2563eb" },
+      { name: "History", color: "#16a34a" },
+    ];
+    
+    requiredSubjects.forEach(required => {
+      if (!subjectMasteryData.find(item => item.subject === required.name)) {
         subjectMasteryData.push({
-          subject: mapping.name,
-          progress: averageScore,
-          color: mapping.color
-        });
-      } else {
-        subjectMasteryData.push({
-          subject: mapping.name,
+          subject: required.name,
           progress: 0,
-          color: mapping.color
+          color: required.color
         });
       }
     });
@@ -127,18 +168,53 @@ const HomeContent = () => {
     // Add any additional subjects that have data but aren't in main subjects
     Object.entries(subjectPerformance).forEach(([category, performance]) => {
       if (!mainSubjects.includes(category) && performance.scores.length > 0) {
-        const mapping = subjectMapping[category as keyof typeof subjectMapping] || subjectMapping.other;
+        // Try to find a mapping by partial match
+        let mapping = subjectMapping[category as keyof typeof subjectMapping];
+        
+        if (!mapping) {
+          // Try partial matching for categories not in our mapping
+          const categoryLower = category.toLowerCase();
+          if (categoryLower.includes('math') || categoryLower.includes('algebra') || categoryLower.includes('calculus')) {
+            mapping = subjectMapping.math;
+          } else if (categoryLower.includes('english') || categoryLower.includes('literature') || categoryLower.includes('language')) {
+            mapping = subjectMapping.english;
+          } else if (categoryLower.includes('science') || categoryLower.includes('physics') || categoryLower.includes('chemistry') || categoryLower.includes('biology')) {
+            mapping = subjectMapping.science;
+          } else if (categoryLower.includes('history')) {
+            mapping = subjectMapping.history;
+          } else if (categoryLower.includes('geography')) {
+            mapping = subjectMapping.geography;
+          } else {
+            mapping = subjectMapping.other;
+          }
+        }
+        
         const averageScore = Math.round(
           performance.scores.reduce((sum, score) => sum + score, 0) / performance.scores.length
         );
-        subjectMasteryData.push({
-          subject: mapping.name,
-          progress: averageScore,
-          color: mapping.color
-        });
+        
+        console.log(`Adding additional subject ${mapping.name}: ${averageScore}% from category ${category}`);
+        
+        // Check if we already have this subject
+        const existingIndex = subjectMasteryData.findIndex(item => item.subject === mapping.name);
+        if (existingIndex >= 0) {
+          // Update existing entry with combined average
+          const existingScore = subjectMasteryData[existingIndex].progress;
+          const existingCount = 1; // We don't track count here, so assume 1
+          const newCount = 1;
+          const combinedAverage = Math.round(((existingScore * existingCount) + (averageScore * newCount)) / (existingCount + newCount));
+          subjectMasteryData[existingIndex].progress = combinedAverage;
+        } else {
+          subjectMasteryData.push({
+            subject: mapping.name,
+            progress: averageScore,
+            color: mapping.color
+          });
+        }
       }
     });
 
+    console.log('Final subject mastery data:', subjectMasteryData);
     return subjectMasteryData;
   }
 

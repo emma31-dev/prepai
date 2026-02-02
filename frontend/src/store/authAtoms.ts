@@ -10,7 +10,7 @@ export interface User {
   fullName: string;
   avatarUrl: string | null;
   age: number | null;
-  accountType: 'standard' | 'student' | 'educator';
+  planType: 'free' | 'pro' | 'premium';
   emailVerified: boolean;
   // Statistics
   streakCount?: number;

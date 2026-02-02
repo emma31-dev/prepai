@@ -44,7 +44,7 @@ export const VerificationStep: React.FC<VerificationStepProps> = ({
             fullName: session.user.user_metadata?.full_name || '',
             avatarUrl: null,
             age: null,
-            accountType: 'standard',
+            planType: 'free',
             emailVerified: true,
           },
           accessToken: session.access_token,

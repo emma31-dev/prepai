@@ -445,14 +445,29 @@ const CreateQuizContent = () => {
               </label>
               <div className="flex gap-3">
                 {[
-                  { value: "easy" as QuizDifficulty, label: "Easy", color: "#16a34a" },
-                  { value: "medium" as QuizDifficulty, label: "Medium", color: "#ea580c" },
-                  { value: "hard" as QuizDifficulty, label: "Hard", color: "#dc2626" },
+                  { 
+                    value: "easy" as QuizDifficulty, 
+                    label: "Easy", 
+                    color: "#16a34a",
+                    description: "Basic concepts and recall"
+                  },
+                  { 
+                    value: "medium" as QuizDifficulty, 
+                    label: "Medium", 
+                    color: "#ea580c",
+                    description: "Analysis and application"
+                  },
+                  { 
+                    value: "hard" as QuizDifficulty, 
+                    label: "Hard", 
+                    color: "#dc2626",
+                    description: "Advanced synthesis and evaluation"
+                  },
                 ].map((level) => (
                   <button
                     key={level.value}
                     onClick={() => setQuizSettings({ ...quizSettings, difficulty: level.value })}
-                    className="px-4 py-2 rounded-lg border transition-colors"
+                    className="flex-1 p-3 rounded-lg border transition-colors text-center"
                     style={{
                       borderColor: quizSettings.difficulty === level.value ? level.color : "#e5e5e5",
                       backgroundColor:
@@ -460,7 +475,8 @@ const CreateQuizContent = () => {
                       color: quizSettings.difficulty === level.value ? level.color : "#737373",
                     }}
                   >
-                    {level.label}
+                    <div className="font-medium">{level.label}</div>
+                    <div className="text-xs mt-1 opacity-75">{level.description}</div>
                   </button>
                 ))}
               </div>

@@ -9,10 +9,10 @@ interface ProfileData {
 }
 
 interface PlanStepProps {
-  selectedPlan: 'standard' | null;
+  selectedPlan: 'free' | 'pro' | 'premium' | null;
   userId: string | null;
   profileData?: ProfileData;
-  onSelectPlan: (plan: 'standard') => void;
+  onSelectPlan: (plan: 'free' | 'pro' | 'premium') => void;
   onComplete: (user: any, session: any) => void;
   onError: (error: string) => void;
   onLoading: (loading: boolean) => void;
@@ -37,10 +37,10 @@ export const PlanStep: React.FC<PlanStepProps> = ({
   // Use userId from props or fall back to auth state
   const effectiveUserId = userId || authUser?.id;
 
-  // Auto-select standard plan since it's the only option
+  // Auto-select free plan since it's the default
   React.useEffect(() => {
     if (!selectedPlan) {
-      onSelectPlan('standard');
+      onSelectPlan('free');
     }
   }, [selectedPlan, onSelectPlan]);
 
@@ -57,12 +57,12 @@ export const PlanStep: React.FC<PlanStepProps> = ({
       // Build update payload with profile data
       const updatePayload: {
         userId: string;
-        accountType: 'standard';
+        planType: 'free' | 'pro' | 'premium';
         age?: number;
         avatarUrl?: string;
       } = {
         userId: effectiveUserId,
-        accountType: 'standard',
+        planType: selectedPlan || 'free',
       };
 
       // Include age if provided
