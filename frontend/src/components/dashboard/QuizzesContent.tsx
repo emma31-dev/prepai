@@ -84,8 +84,12 @@ const QuizzesContent = ({ searchQuery = '' }: QuizzesContentProps) => {
   };
 
   // Handle start quiz
-  const handleStartQuiz = (quizId: string) => {
-    navigate(`/quiz/${quizId}`);
+  const handleStartQuiz = (quizId: string, proctored: boolean = false) => {
+    if (proctored) {
+      navigate(`/proctored-quiz/${quizId}`);
+    } else {
+      navigate(`/quiz/${quizId}`);
+    }
   };
 
   // Filter quizzes based on search query
@@ -242,17 +246,29 @@ const QuizzesContent = ({ searchQuery = '' }: QuizzesContentProps) => {
               </p>
 
               {/* Actions */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-2">
                 <button
-                  onClick={() => handleStartQuiz(quiz.id)}
-                  className="flex-1 px-4 py-2 rounded-xl font-semibold text-white transition-all hover:opacity-90"
+                  onClick={() => handleStartQuiz(quiz.id, false)}
+                  className="w-full px-4 py-2 rounded-xl font-semibold text-white transition-all hover:opacity-90"
                   style={{ backgroundColor: '#581c87' }}
                 >
                   Start Quiz
                 </button>
                 <button
+                  onClick={() => handleStartQuiz(quiz.id, true)}
+                  className="w-full px-4 py-2 rounded-xl font-semibold border-2 transition-all hover:bg-blue-50 flex items-center justify-center gap-2"
+                  style={{ borderColor: '#2563eb', color: '#2563eb' }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <circle cx="12" cy="16" r="1"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                  Proctored Mode
+                </button>
+                <button
                   onClick={() => setDeleteConfirm(quiz.id)}
-                  className="p-2 rounded-xl transition-all hover:bg-red-50"
+                  className="self-end p-2 rounded-xl transition-all hover:bg-red-50"
                   style={{ color: '#dc2626' }}
                   title="Delete quiz"
                 >

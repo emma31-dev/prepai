@@ -169,7 +169,12 @@ export const submitQuiz = async (
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`,
     },
-    body: JSON.stringify(submission),
+    body: JSON.stringify({
+      ...submission,
+      // Include proctoring data if available
+      proctoringViolations: submission.proctoringViolations || [],
+      wasProctored: submission.wasProctored || false
+    }),
   });
 
   const data = await response.json();

@@ -202,11 +202,9 @@ const Quiz = () => {
         <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-75 h-75 rounded-full opacity-15 blur-[80px]" style={{ backgroundColor: "#a855f7" }} />
 
         <div
-          className="w-full max-w-2xl rounded-4xl shadow-2xl p-8 text-center"
+          className="w-full max-w-2xl rounded-4xl p-8 text-center"
           style={{
-            background: "rgba(255, 255, 255, 0.7)",
-            backdropFilter: "blur(12px)",
-            border: "1px solid rgba(255, 255, 255, 0.4)",
+            background: "transparent",
           }}
         >
           <div
@@ -293,15 +291,13 @@ const Quiz = () => {
         <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-75 h-75 rounded-full opacity-15 blur-[80px]" style={{ backgroundColor: "#a855f7" }} />
 
         <div
-          className="w-full max-w-4xl rounded-8 shadow-2xl overflow-hidden"
+          className="w-full max-w-4xl rounded-8 overflow-hidden"
           style={{
-            background: "rgba(255, 255, 255, 0.7)",
-            backdropFilter: "blur(12px)",
-            border: "1px solid rgba(255, 255, 255, 0.4)",
+            background: "transparent",
           }}
         >
           {/* Header */}
-          <header className="p-4 md:px-8 flex flex-wrap items-center justify-between gap-3 border-b" style={{ borderColor: "rgba(255, 255, 255, 0.2)" }}>
+          <header className="p-4 md:px-8 flex flex-wrap items-center justify-between gap-3 border-b" style={{ borderColor: "rgba(255, 255, 255, 0.2)", backgroundColor: "transparent" }}>
             <div className="flex flex-col">
               <h1 className="text-lg font-bold" style={{ color: "#581c87" }}>{quizTitle} - Solutions</h1>
               <p className="text-xs font-medium uppercase tracking-widest" style={{ color: "#64748b" }}>
@@ -470,7 +466,7 @@ const Quiz = () => {
           {/* Footer */}
           <footer
             className="p-4 md:px-8 flex items-center justify-between border-t"
-            style={{ backgroundColor: "rgba(255, 255, 255, 0.3)", borderColor: "rgba(255, 255, 255, 0.2)" }}
+            style={{ backgroundColor: "transparent", borderColor: "rgba(255, 255, 255, 0.2)" }}
           >
             <div className="flex items-center space-x-3">
               <button
@@ -522,15 +518,13 @@ const Quiz = () => {
 
       {/* Main Glass Container */}
       <div
-        className="w-full h-full lg:max-w-6xl lg:h-auto lg:max-h-[calc(100vh-3rem)] lg:rounded-8 shadow-2xl flex flex-col overflow-hidden relative"
+        className="w-full h-full lg:max-w-6xl lg:h-auto lg:max-h-[calc(100vh-3rem)] lg:rounded-8 flex flex-col overflow-hidden relative"
         style={{
-          background: "rgba(255, 255, 255, 0.7)",
-          backdropFilter: "blur(12px)",
-          border: "1px solid rgba(255, 255, 255, 0.4)",
+          background: "transparent",
         }}
       >
         {/* Header */}
-        <header className="p-4 md:px-8 flex flex-wrap items-center justify-between gap-3 border-b shrink-0" style={{ borderColor: "rgba(255, 255, 255, 0.2)" }}>
+        <header className="p-4 md:px-8 flex flex-wrap items-center justify-between gap-3 border-b shrink-0" style={{ borderColor: "rgba(255, 255, 255, 0.2)", backgroundColor: "transparent" }}>
           <div className="flex flex-col">
             <h1 className="text-lg font-bold" style={{ color: "#581c87" }}>{quizTitle}</h1>
             <p className="text-xs font-medium uppercase tracking-widest" style={{ color: "#64748b" }}>
@@ -653,7 +647,7 @@ const Quiz = () => {
         {/* Footer */}
         <footer
           className="p-4 md:px-8 flex items-center justify-between border-t shrink-0"
-          style={{ backgroundColor: "rgba(255, 255, 255, 0.3)", borderColor: "rgba(255, 255, 255, 0.2)" }}
+          style={{ backgroundColor: "transparent", borderColor: "rgba(255, 255, 255, 0.2)" }}
         >
           <div className="flex items-center space-x-3">
             <button

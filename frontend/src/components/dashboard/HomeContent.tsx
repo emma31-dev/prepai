@@ -79,8 +79,10 @@ const HomeContent = () => {
     
     // Debug: Log the subject performance data
     console.log('Subject Performance Data:', subjectPerformance);
+    console.log('Test History:', stats?.testHistory?.slice(0, 3));
     
     if (!subjectPerformance || Object.keys(subjectPerformance).length === 0) {
+      console.log('No subject performance data available, returning default values');
       return [
         { subject: "Mathematics", progress: 0, color: "#581c87" },
         { subject: "English", progress: 0, color: "#ea580c" },

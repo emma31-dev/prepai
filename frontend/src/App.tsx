@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import VerifyEmail from './pages/VerifyEmail';
 import Quiz from './pages/Quiz';
+import ProctoredQuiz from './components/quiz/ProctoredQuiz';
 import { useAuth } from './hooks/useAuth';
 import { useTheme } from './hooks/useTheme';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
@@ -59,6 +60,11 @@ function App() {
               <Route path="/quiz/:id" element={
                 <ProtectedRoute requireEmailVerification={false}>
                   <Quiz />
+                </ProtectedRoute>
+              } />
+              <Route path="/proctored-quiz/:id" element={
+                <ProtectedRoute requireEmailVerification={false}>
+                  <ProctoredQuiz />
                 </ProtectedRoute>
               } />
             </Routes>

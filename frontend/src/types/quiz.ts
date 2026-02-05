@@ -51,6 +51,9 @@ export interface QuizSubmission {
   sessionId: string;
   answers: { questionId: number; selectedAnswer: number | null }[];
   timeTaken: number;
+  // Proctoring data
+  proctoringViolations?: ProctoringViolation[];
+  wasProctored?: boolean;
 }
 
 // Individual user answer record
@@ -59,6 +62,15 @@ export interface UserAnswer {
   selected_answer: number | null;
   is_correct: boolean;
   time_spent_seconds: number;
+}
+
+// Proctoring violation record
+export interface ProctoringViolation {
+  id: string;
+  type: 'tab_switch' | 'focus_loss' | 'copy_paste' | 'right_click' | 'dev_tools' | 'suspicious_keys';
+  timestamp: string;
+  description: string;
+  severity: 'low' | 'medium' | 'high';
 }
 
 // Result after completing a quiz
@@ -74,6 +86,10 @@ export interface TestResult {
   started_at: string;
   completed_at: string;
   status: 'completed';
+  // Proctoring data
+  proctoring_violations?: ProctoringViolation[];
+  proctoring_score?: number; // 0-100 based on violation severity
+  was_proctored?: boolean;
 }
 
 // Input for generating a new quiz
