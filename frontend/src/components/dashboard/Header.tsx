@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "../../hooks/useAuth";
+import { useThemeColors } from "../../hooks/useTheme";
 
 interface HeaderProps {
   userName?: string;
@@ -56,6 +57,7 @@ const Header = ({
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const { user, logout } = useAuth();
+  const colors = useThemeColors();
   const dropdownRef = useRef<HTMLDivElement>(null);
   
   // Use auth user data if available, fallback to props
@@ -101,14 +103,14 @@ const Header = ({
   }, [showUserMenu]);
 
   return (
-    <header className="h-16 flex items-center justify-between px-4 md:px-6 border-b" style={{ backgroundColor: '#ffffff', borderColor: '#e5e5e5' }}>
+    <header className="h-16 flex items-center justify-between px-4 md:px-6 border-b" style={{ backgroundColor: colors.surface, borderColor: colors.border }}>
       {/* Left Section - Mobile Menu + Breadcrumb */}
       <div className="flex items-center gap-2">
         {/* Mobile Menu Button */}
         <button 
           onClick={onMenuClick}
           className="lg:hidden p-2 rounded-lg transition-colors hover:bg-gray-100"
-          style={{ color: '#737373' }}
+          style={{ color: colors.textSecondary }}
         >
           <MenuIcon />
         </button>
@@ -120,16 +122,16 @@ const Header = ({
               <button
                 onClick={() => onNavigate?.(view)}
                 className="hover:underline transition-colors"
-                style={{ color: '#737373' }}
+                style={{ color: colors.textSecondary }}
               >
                 {viewLabels[view] || view}
               </button>
-              <span style={{ color: '#d4d4d4' }}>
+              <span style={{ color: colors.border }}>
                 <ChevronRight />
               </span>
             </div>
           ))}
-          <span className="font-medium" style={{ color: '#171717' }}>
+          <span className="font-medium" style={{ color: colors.text }}>
             {viewLabels[currentView] || currentView}
           </span>
         </nav>
@@ -140,7 +142,7 @@ const Header = ({
         {/* Search Bar - Only show on Resources view */}
         {currentView === 'Resources' && (
           <div className="relative hidden md:block">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none" style={{ color: '#737373' }}>
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none" style={{ color: colors.textSecondary }}>
               <SearchIcon />
             </div>
             <input
@@ -148,8 +150,8 @@ const Header = ({
               placeholder="Search resources..."
               value={searchQuery}
               onChange={handleSearchChange}
-              className="w-64 pl-10 pr-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-              style={{ borderColor: '#e5e5e5' }}
+              className="w-64 pl-10 pr-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent"
+              style={{ borderColor: colors.border, backgroundColor: colors.background, color: colors.text }}
             />
           </div>
         )}
@@ -159,7 +161,7 @@ const Header = ({
           <button
             onClick={() => setShowUserMenu(!showUserMenu)}
             className="flex items-center gap-2 pl-2 md:pl-4 border-l hover:bg-gray-50 rounded-lg p-2 transition-colors"
-            style={{ borderColor: '#e5e5e5' }}
+            style={{ borderColor: colors.border }}
           >
             {displayAvatar ? (
               <img
@@ -170,7 +172,7 @@ const Header = ({
             ) : (
               <div 
                 className="w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm"
-                style={{ backgroundColor: '#581c87' }}
+                style={{ backgroundColor: colors.primary }}
               >
                 {getInitials(displayName)}
               </div>
@@ -180,12 +182,12 @@ const Header = ({
           {/* User Dropdown Menu */}
           {showUserMenu && (
             <div 
-              className="absolute right-0 top-full mt-2 w-48 bg-white border rounded-lg shadow-lg z-50"
-              style={{ borderColor: '#e5e5e5' }}
+              className="absolute right-0 top-full mt-2 w-48 border rounded-lg shadow-lg z-50"
+              style={{ borderColor: colors.border, backgroundColor: colors.surface }}
             >
-              <div className="p-3 border-b" style={{ borderColor: '#e5e5e5' }}>
-                <p className="text-sm font-medium" style={{ color: '#171717' }}>{displayName}</p>
-                <p className="text-xs" style={{ color: '#737373' }}>{user?.email}</p>
+              <div className="p-3 border-b" style={{ borderColor: colors.border }}>
+                <p className="text-sm font-medium" style={{ color: colors.text }}>{displayName}</p>
+                <p className="text-xs" style={{ color: colors.textSecondary }}>{user?.email}</p>
               </div>
               <div className="py-1">
                 <button

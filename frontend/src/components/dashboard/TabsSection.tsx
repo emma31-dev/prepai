@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai';
 import { userAtom, accessTokenAtom } from '../../store/authAtoms';
 import TestHistory from './TestHistory';
+import AttendanceCalendar from './AttendanceCalendar';
 import { AlertTriangle, Clock, Eye, Shield, TrendingUp, TrendingDown } from 'lucide-react';
 import type { TestResult, ProctoringViolation } from '../../types/quiz';
+import { useStats } from '../../contexts/StatsContext';
 
 interface Tab {
   id: string;
@@ -340,20 +342,45 @@ const IntegrationsOverview = () => {
   );
 };
 
-// Attendance Component (placeholder)
+// Attendance Component with Calendar
 const AttendanceHistory = () => {
+  const { stats } = useStats();
+  
   return (
-    <div className="space-y-4">
-      <div 
-        className="p-6 rounded-xl text-center"
-        style={{ backgroundColor: '#f9fafb', border: '1px solid #e5e5e5' }}
-      >
-        <h3 className="font-semibold mb-2" style={{ color: '#171717' }}>
-          Attendance Tracking
-        </h3>
-        <p className="text-sm" style={{ color: '#737373' }}>
-          Track your study sessions and quiz participation here.
-        </p>
+    <div className="space-y-6">
+      <AttendanceCalendar 
+        attendanceDates={stats?.testHistory?.map(test => test.completedAt) || []}
+        compact={false}
+      />
+      
+      {/* Attendance Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="p-4 rounded-xl" style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+          <div className="text-2xl font-bold" style={{ color: '#16a34a' }}>
+            {stats?.streakCount || 0}
+          </div>
+          <div className="text-sm" style={{ color: '#15803d' }}>
+            Current Streak
+          </div>
+        </div>
+        
+        <div className="p-4 rounded-xl" style={{ backgroundColor: '#eff6ff', border: '1px solid #bfdbfe' }}>
+          <div className="text-2xl font-bold" style={{ color: '#2563eb' }}>
+            {stats?.thisMonthAttendance || 0}
+          </div>
+          <div className="text-sm" style={{ color: '#1e40af' }}>
+            Days This Month
+          </div>
+        </div>
+        
+        <div className="p-4 rounded-xl" style={{ backgroundColor: '#faf5ff', border: '1px solid #e9d5ff' }}>
+          <div className="text-2xl font-bold" style={{ color: '#7c3aed' }}>
+            {stats?.totalTestsTaken || 0}
+          </div>
+          <div className="text-sm" style={{ color: '#6b21a8' }}>
+            Total Tests
+          </div>
+        </div>
       </div>
     </div>
   );

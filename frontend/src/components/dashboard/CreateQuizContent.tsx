@@ -2,10 +2,14 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAtomValue } from "jotai";
 import { authAtom } from "../../store/authAtoms";
-import { getResources } from "../../services/resourceService";
+import { getResources, createAudioResource } from "../../services/resourceService";
 import { generateQuiz } from "../../services/quizService";
 import type { Resource } from "../../types/resource";
 import type { QuizDifficulty } from "../../types/quiz";
+import ScanningAnimation from "./ScanningAnimation";
+import VoiceRecorder from "./VoiceRecorder";
+
+type QuizCreationMode = 'resource' | 'voice';
 
 interface QuizSettings {
   title: string;
@@ -17,11 +21,19 @@ const CreateQuizContent = () => {
   const navigate = useNavigate();
   const auth = useAtomValue(authAtom);
 
+  // Mode selection
+  const [creationMode, setCreationMode] = useState<QuizCreationMode>('resource');
+  const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
+
   // Resource selection state
   const [resources, setResources] = useState<Resource[]>([]);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [isLoadingResources, setIsLoadingResources] = useState(true);
   const [resourceError, setResourceError] = useState<string | null>(null);
+
+  // Voice recording state
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [recordingDuration, setRecordingDuration] = useState(0);
 
   // Quiz generation state
   const [isGenerating, setIsGenerating] = useState(false);
@@ -128,6 +140,70 @@ const CreateQuizContent = () => {
     }
   };
 
+  // Handle voice recording completion
+  const handleRecordingComplete = async (blob: Blob, duration: number) => {
+    if (!auth.user?.id) {
+      setGenerationError('Please log in to save recordings');
+      return;
+    }
+
+    setAudioBlob(blob);
+    setRecordingDuration(duration);
+    setShowVoiceRecorder(false);
+    setIsGenerating(true);
+    setGenerationProgress(0);
+    setGenerationError(null);
+
+    try {
+      // Simulate progress for UI feedback
+      setGenerationProgress(20);
+
+      // Create audio resource
+      const audioResource = await createAudioResource(
+        blob,
+        `Voice Recording ${new Date().toLocaleDateString()}`,
+        'other', // Default category
+        'Voice Lecture',
+        duration,
+        auth.user.id,
+        auth.accessToken || undefined
+      );
+
+      setGenerationProgress(50);
+
+      // Refresh resources list
+      const userResources = await getResources(auth.user.id, undefined, auth.accessToken || undefined);
+      setResources(userResources);
+
+      setGenerationProgress(100);
+      setIsGenerating(false);
+
+      // Show success and select the new resource
+      setSelectedResource(audioResource);
+      setQuizSettings((prev) => ({
+        ...prev,
+        title: `${audioResource.title} Quiz`,
+      }));
+
+      // Reset audio state
+      setAudioBlob(null);
+      setRecordingDuration(0);
+    } catch (err) {
+      setIsGenerating(false);
+      setGenerationProgress(0);
+      const errorMsg = err instanceof Error ? err.message : 'Failed to save recording';
+      setGenerationError(errorMsg);
+      console.error('Error saving audio resource:', err);
+    }
+  };
+
+  // Handle voice recording cancel
+  const handleRecordingCancel = () => {
+    setShowVoiceRecorder(false);
+    setAudioBlob(null);
+    setRecordingDuration(0);
+  };
+
   // Loading state
   if (isLoadingResources) {
     return (
@@ -153,74 +229,86 @@ const CreateQuizContent = () => {
   // Generation in progress
   if (isGenerating) {
     return (
-      <div className="max-w-2xl mx-auto">
-        <div className="rounded-2xl p-8 shadow-sm text-center" style={{ backgroundColor: "#ffffff" }}>
-          <div
-            className="w-20 h-20 rounded-full mx-auto mb-6 flex items-center justify-center"
-            style={{ backgroundColor: "#faf5ff" }}
-          >
-            <svg
-              className="animate-spin"
-              width="40"
-              height="40"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#581c87"
-              strokeWidth="2"
-            >
-              <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-            </svg>
+      <div className="max-w-4xl mx-auto">
+        <div className="rounded-2xl overflow-hidden shadow-lg" style={{ backgroundColor: "#0f172a" }}>
+          {/* Header */}
+          <div className="p-6 border-b" style={{ borderColor: "rgba(124, 58, 237, 0.3)" }}>
+            <h2 className="text-2xl font-bold text-white mb-2">
+              Generating Your Quiz
+            </h2>
+            <p className="text-sm" style={{ color: "#94a3b8" }}>
+              AI is analyzing your resource and creating personalized questions...
+            </p>
           </div>
 
-          <h2 className="text-2xl font-bold mb-2" style={{ color: "#171717" }}>
-            Generating Your Quiz
-          </h2>
-          <p className="mb-6" style={{ color: "#737373" }}>
-            Our AI is analyzing your resource and creating questions...
-          </p>
-
-          {/* Progress Bar */}
-          <div className="w-full h-3 rounded-full mb-4" style={{ backgroundColor: "#e5e5e5" }}>
-            <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{ backgroundColor: "#581c87", width: `${generationProgress}%` }}
+          {/* Scanning Animation */}
+          <div className="h-96">
+            <ScanningAnimation 
+              fileName={selectedResource?.title || "Study Material"}
+              filePreview={selectedResource?.images?.[0]?.url}
             />
           </div>
-          <p className="text-sm" style={{ color: "#737373" }}>
-            {generationProgress}% complete
-          </p>
 
-          {/* Progress Steps */}
-          <div className="mt-8 space-y-3 text-left">
-            {[
-              { label: "Extracting content from images", threshold: 20 },
-              { label: "Analyzing study material", threshold: 40 },
-              { label: "Identifying key concepts", threshold: 60 },
-              { label: "Generating questions", threshold: 80 },
-              { label: "Finalizing quiz", threshold: 100 },
-            ].map((step, index) => (
-              <div key={index} className="flex items-center gap-3">
-                <div
-                  className="w-5 h-5 rounded-full flex items-center justify-center"
-                  style={{
-                    backgroundColor: generationProgress >= step.threshold ? "#581c87" : "#e5e5e5",
-                  }}
-                >
-                  {generationProgress >= step.threshold && (
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  )}
+          {/* Progress Info */}
+          <div className="p-6 border-t" style={{ borderColor: "rgba(124, 58, 237, 0.3)" }}>
+            <div className="space-y-4">
+              {/* Progress Bar */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium" style={{ color: "#94a3b8" }}>
+                    Generation Progress
+                  </span>
+                  <span className="text-sm font-mono font-semibold" style={{ color: "#a855f7" }}>
+                    {generationProgress}%
+                  </span>
                 </div>
-                <span
-                  style={{
-                    color: generationProgress >= step.threshold ? "#171717" : "#737373",
-                  }}
-                >
-                  {step.label}
-                </span>
+                <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: "#1e293b" }}>
+                  <div
+                    className="h-full transition-all duration-300"
+                    style={{
+                      background: "linear-gradient(90deg, #7c3aed, #a855f7)",
+                      width: `${generationProgress}%`,
+                      boxShadow: "0 0 10px rgba(124, 58, 237, 0.5)",
+                    }}
+                  />
+                </div>
               </div>
-            ))}
+
+              {/* Progress Steps */}
+              <div className="space-y-2">
+                {[
+                  { label: "Extracting content from images", threshold: 20 },
+                  { label: "Analyzing study material", threshold: 40 },
+                  { label: "Identifying key concepts", threshold: 60 },
+                  { label: "Generating questions", threshold: 80 },
+                  { label: "Finalizing quiz", threshold: 100 },
+                ].map((step, index) => (
+                  <div key={index} className="flex items-center gap-3">
+                    <div
+                      className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
+                      style={{
+                        backgroundColor: generationProgress >= step.threshold ? "#7c3aed" : "#1e293b",
+                        boxShadow: generationProgress >= step.threshold ? "0 0 8px rgba(124, 58, 237, 0.6)" : "none",
+                      }}
+                    >
+                      {generationProgress >= step.threshold && (
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      )}
+                    </div>
+                    <span
+                      className="text-sm"
+                      style={{
+                        color: generationProgress >= step.threshold ? "#e2e8f0" : "#64748b",
+                      }}
+                    >
+                      {step.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -273,33 +361,91 @@ const CreateQuizContent = () => {
           Create Quiz
         </h1>
         <p className="text-lg mt-2" style={{ color: "#737373" }}>
-          Select a resource to generate AI-powered quiz questions
+          Generate AI-powered quizzes from your study resources or voice recordings
         </p>
       </div>
 
-      {/* Error display */}
-      {(resourceError || generationError) && (
-        <div
-          className="rounded-xl p-4 flex items-center gap-3"
-          style={{ backgroundColor: "#fef2f2", border: "1px solid #fecaca" }}
+      {/* Mode Selection Tabs */}
+      <div className="flex gap-2 p-1 rounded-xl" style={{ backgroundColor: "#f8fafc" }}>
+        <button
+          onClick={() => {
+            setCreationMode('resource');
+            setShowVoiceRecorder(false);
+          }}
+          className="flex-1 py-3 px-4 rounded-lg font-semibold transition-all"
+          style={{
+            backgroundColor: creationMode === 'resource' ? "#581c87" : "transparent",
+            color: creationMode === 'resource' ? "#ffffff" : "#64748b",
+          }}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          <span style={{ color: "#dc2626" }}>{resourceError || generationError}</span>
-          {generationError && (
-            <button
-              onClick={handleGenerateQuiz}
-              className="ml-auto px-4 py-1 rounded-lg text-sm font-medium"
-              style={{ backgroundColor: "#dc2626", color: "#ffffff" }}
-            >
-              Retry
-            </button>
-          )}
-        </div>
+          <div className="flex items-center justify-center gap-2">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+            From Resources
+          </div>
+        </button>
+        <button
+          onClick={() => {
+            setCreationMode('voice');
+            setShowVoiceRecorder(true);
+            setSelectedResource(null);
+          }}
+          className="flex-1 py-3 px-4 rounded-lg font-semibold transition-all"
+          style={{
+            backgroundColor: creationMode === 'voice' ? "#581c87" : "transparent",
+            color: creationMode === 'voice' ? "#ffffff" : "#64748b",
+          }}
+        >
+          <div className="flex items-center justify-center gap-2">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="23" />
+              <line x1="8" y1="23" x2="16" y2="23" />
+            </svg>
+            From Voice Recording
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold" style={{ backgroundColor: "#ea580c", color: "#ffffff" }}>
+              NEW
+            </span>
+          </div>
+        </button>
+      </div>
+
+      {/* Voice Recording Mode */}
+      {showVoiceRecorder && (
+        <VoiceRecorder
+          onRecordingComplete={handleRecordingComplete}
+          onCancel={handleRecordingCancel}
+        />
       )}
+
+      {/* Resource Mode - Only show when not recording voice */}
+      {!showVoiceRecorder && (
+        <>
+          {/* Error display */}
+          {(resourceError || generationError) && (
+            <div
+              className="rounded-xl p-4 flex items-center gap-3"
+              style={{ backgroundColor: "#fef2f2", border: "1px solid #fecaca" }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span style={{ color: "#dc2626" }}>{resourceError || generationError}</span>
+              {generationError && (
+                <button
+                  onClick={handleGenerateQuiz}
+                  className="ml-auto px-4 py-1 rounded-lg text-sm font-medium"
+                  style={{ backgroundColor: "#dc2626", color: "#ffffff" }}
+                >
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
 
       {/* Selected resource preview */}
       {selectedResource ? (
@@ -492,6 +638,8 @@ const CreateQuizContent = () => {
             </button>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

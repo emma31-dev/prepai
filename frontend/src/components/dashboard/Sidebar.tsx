@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useThemeColors } from "../../hooks/useTheme";
 
 interface NavItem {
   icon: React.ReactNode;
@@ -77,6 +78,7 @@ const ChevronIcon = ({ expanded }: { expanded: boolean }) => (
 
 const Sidebar = ({ activeItem = "Home", onItemClick, isOpen = false, onClose }: SidebarProps) => {
   const [settingsExpanded, setSettingsExpanded] = useState(false);
+  const colors = useThemeColors();
 
   const navItems: NavItem[] = [
     { icon: <HomeIcon isActive={activeItem === "Home"} />, label: "Home", id: "Home" },
@@ -121,7 +123,7 @@ const Sidebar = ({ activeItem = "Home", onItemClick, isOpen = false, onClose }: 
           lg:transform-none
           ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         `}
-        style={{ backgroundColor: '#ffffff', borderColor: '#e5e5e5' }}
+        style={{ backgroundColor: colors.surface, borderColor: colors.border }}
       >
         {/* Logo */}
         <div className="p-4 flex items-center justify-between">
@@ -134,7 +136,7 @@ const Sidebar = ({ activeItem = "Home", onItemClick, isOpen = false, onClose }: 
           <button 
             onClick={onClose}
             className="lg:hidden p-2 rounded-lg hover:bg-gray-100"
-            style={{ color: '#737373' }}
+            style={{ color: colors.textSecondary }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="18" y1="6" x2="6" y2="18"/>
@@ -152,8 +154,8 @@ const Sidebar = ({ activeItem = "Home", onItemClick, isOpen = false, onClose }: 
                 onClick={() => handleItemClick(item.id)}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-left"
                 style={{
-                  backgroundColor: activeItem === item.id ? '#faf5ff' : 'transparent',
-                  color: activeItem === item.id ? '#581c87' : '#737373',
+                  backgroundColor: activeItem === item.id ? `${colors.primary}10` : 'transparent',
+                  color: activeItem === item.id ? colors.primary : colors.textSecondary,
                 }}
               >
                 {item.icon}
@@ -167,7 +169,7 @@ const Sidebar = ({ activeItem = "Home", onItemClick, isOpen = false, onClose }: 
             <button
               onClick={() => setSettingsExpanded(!settingsExpanded)}
               className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg transition-colors"
-              style={{ color: '#737373' }}
+              style={{ color: colors.textSecondary }}
             >
               <div className="flex items-center gap-3">
                 <SettingsIcon isActive={activeItem === "Theme" || activeItem === "Preference"} />
@@ -184,8 +186,8 @@ const Sidebar = ({ activeItem = "Home", onItemClick, isOpen = false, onClose }: 
                       onClick={() => handleItemClick(subItem.id)}
                       className="w-full text-left px-3 py-2 rounded-lg transition-colors text-sm"
                       style={{ 
-                        color: activeItem === subItem.id ? '#581c87' : '#737373',
-                        backgroundColor: activeItem === subItem.id ? '#faf5ff' : 'transparent',
+                        color: activeItem === subItem.id ? colors.primary : colors.textSecondary,
+                        backgroundColor: activeItem === subItem.id ? `${colors.primary}10` : 'transparent',
                       }}
                     >
                       {subItem.label}

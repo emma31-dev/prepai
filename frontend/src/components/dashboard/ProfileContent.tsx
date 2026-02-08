@@ -54,30 +54,46 @@ const ProfileContent = () => {
 
   const basicDetails = [
     { label: "Age", value: user?.age ? `${user.age} years` : "Not set" },
-    { label: "Plan Type", value: formatPlanType(user?.planType) },
     { label: "Email", value: user?.email || "Not set" },
   ];
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Profile Card */}
-      <ProfileCard
-        name={user?.fullName || "User"}
-        accountType={formatPlanType(user?.planType)}
-        studentId={user?.id?.slice(0, 8).toUpperCase() || "N/A"}
-        avatar={user?.avatarUrl || undefined}
-        onAvatarChange={handleAvatarChange}
-        isUploading={isUploading}
-      />
+    <div className="space-y-6">
+      {/* Bento Grid Layout */}
+      <div className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 gap-4 md:gap-6">
+        
+        {/* Profile Card - Large spanning card */}
+        <div className="md:col-span-6 lg:col-span-8 flex">
+          <div className="w-full">
+            <ProfileCard
+              name={user?.fullName || "User"}
+              accountType={formatPlanType(user?.planType)}
+              studentId={user?.id?.slice(0, 8).toUpperCase() || "N/A"}
+              avatar={user?.avatarUrl || undefined}
+              onAvatarChange={handleAvatarChange}
+              isUploading={isUploading}
+            />
+          </div>
+        </div>
 
-      {/* Statistics Card */}
-      <StatsCard />
+        {/* Basic Details - Medium card */}
+        <div className="md:col-span-6 lg:col-span-4 flex">
+          <div className="w-full">
+            <BasicDetails details={basicDetails} />
+          </div>
+        </div>
 
-      {/* Basic Details */}
-      <BasicDetails details={basicDetails} />
+        {/* Statistics Card - Full width */}
+        <div className="md:col-span-6 lg:col-span-12">
+          <StatsCard />
+        </div>
 
-      {/* Tabs Section with Progress Chart */}
-      <TabsSection />
+        {/* Tabs Section - Full width */}
+        <div className="md:col-span-6 lg:col-span-12">
+          <TabsSection />
+        </div>
+
+      </div>
     </div>
   );
 };

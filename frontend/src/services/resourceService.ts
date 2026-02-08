@@ -62,6 +62,97 @@ export const uploadImage = async (
   };
 };
 
+/**
+ * Upload audio file to Supabase storage
+ */
+export const uploadAudio = async (
+  audioBlob: Blob,
+  resourceId: string,
+  userId: string,
+  filename: string = 'recording.webm'
+): Promise<{ url: string; filename: string; size_bytes: number }> => {
+  const filePath = `${userId}/${resourceId}/audio_${filename}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(BUCKET_NAME)
+    .upload(filePath, audioBlob, {
+      contentType: audioBlob.type || 'audio/webm',
+    });
+
+  if (uploadError) {
+    throw new Error(`Failed to upload audio: ${uploadError.message}`);
+  }
+
+  const { data: urlData } = supabase.storage
+    .from(BUCKET_NAME)
+    .getPublicUrl(filePath);
+
+  return {
+    url: urlData.publicUrl,
+    filename,
+    size_bytes: audioBlob.size,
+  };
+};
+
+/**
+ * Create a resource from audio recording
+ * This will upload the audio and create a placeholder image
+ */
+export const createAudioResource = async (
+  audioBlob: Blob,
+  title: string,
+  category: string,
+  topic: string,
+  duration: number,
+  userId: string,
+  accessToken?: string
+): Promise<Resource> => {
+  const resourceId = crypto.randomUUID();
+
+  // Upload audio file
+  const audioData = await uploadAudio(audioBlob, resourceId, userId, `lecture_${Date.now()}.webm`);
+
+  // Get access token
+  const token = accessToken || localStorage.getItem('access_token');
+  
+  if (!token) {
+    // Clean up uploaded audio on auth failure
+    const filePath = `${userId}/${resourceId}/audio_lecture_${Date.now()}.webm`;
+    await supabase.storage.from(BUCKET_NAME).remove([filePath]);
+    throw new Error('Authentication required. Please ensure you are logged in.');
+  }
+
+  // Create resource record via backend API with audio metadata
+  const response = await fetch(`${API_URL}/resources/audio`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      title,
+      category,
+      topic,
+      description: `Voice recording - Duration: ${Math.floor(duration / 60)}:${(duration % 60).toString().padStart(2, '0')}`,
+      audio_url: audioData.url,
+      audio_filename: audioData.filename,
+      audio_size: audioData.size_bytes,
+      duration_seconds: duration,
+    }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.success) {
+    // Clean up uploaded audio on failure
+    const filePath = `${userId}/${resourceId}/audio_${audioData.filename}`;
+    await supabase.storage.from(BUCKET_NAME).remove([filePath]);
+    throw new Error(data.message || 'Failed to create audio resource');
+  }
+
+  return data.data;
+};
+
 
 /**
  * Create a new resource with uploaded images via backend API

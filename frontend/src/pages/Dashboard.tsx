@@ -10,10 +10,12 @@ import HistoryContent from "../components/dashboard/HistoryContent";
 import ResourcesContent from "../components/dashboard/ResourcesContent";
 import QuizzesContent from "../components/dashboard/QuizzesContent";
 import { StatsProvider } from "../contexts/StatsContext";
+import { useThemeColors } from "../hooks/useTheme";
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const colors = useThemeColors();
   const [viewHistory, setViewHistory] = useState<string[]>(["Home"]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -90,7 +92,13 @@ const Dashboard = () => {
 
   return (
     <StatsProvider>
-      <div className="flex h-screen" style={{ backgroundColor: '#f5f5f5' }}>
+      <div className="flex h-screen relative overflow-hidden" style={{ backgroundColor: colors.background }}>
+        {/* Mesh Gradient Background Blobs - More Purple */}
+        <div className="fixed -top-20 -left-20 w-125 h-125 rounded-full opacity-20 blur-[100px]" style={{ backgroundColor: '#7c3aed' }} />
+        <div className="fixed -bottom-20 -right-20 w-100 h-100 rounded-full opacity-20 blur-[100px]" style={{ backgroundColor: '#581c87' }} />
+        <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-90 h-90 rounded-full opacity-25 blur-[120px]" style={{ backgroundColor: '#9333ea' }} />
+        <div className="fixed top-1/4 right-1/4 w-60 h-60 rounded-full opacity-15 blur-[80px]" style={{ backgroundColor: '#a855f7' }} />
+
         {/* Sidebar */}
         <Sidebar 
           activeItem={activeView} 
@@ -100,7 +108,7 @@ const Dashboard = () => {
         />
 
         {/* Main Content */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 flex flex-col overflow-hidden relative z-10">
           {/* Header */}
           <Header
             onMenuClick={() => setSidebarOpen(true)}

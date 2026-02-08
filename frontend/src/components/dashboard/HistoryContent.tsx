@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useStats } from "../../contexts/StatsContext";
+import KnowledgeMap from "./KnowledgeMap";
+import { useThemeColors } from "../../hooks/useTheme";
 
 interface FilterOption {
   id: string;
@@ -9,9 +11,11 @@ interface FilterOption {
 
 const HistoryContent = () => {
   const { stats, isLoading, error } = useStats();
+  const colors = useThemeColors();
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('recent');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
 
   const filterOptions: FilterOption[] = [
     { id: 'all', label: 'All Tests', value: 'all' },
@@ -72,6 +76,54 @@ const HistoryContent = () => {
   };
 
   const filteredTests = getFilteredAndSortedTests();
+
+  // Generate knowledge map data from test history
+  const generateKnowledgeMapData = () => {
+    if (!stats?.testHistory || stats.testHistory.length === 0) return [];
+
+    // Group tests by topic/title
+    const topicMap = new Map<string, { scores: number[]; category: string }>();
+    
+    stats.testHistory.forEach((test) => {
+      const existing = topicMap.get(test.title);
+      // Extract category from title or use a default
+      const category = test.title.toLowerCase().includes('math') ? 'Mathematics' :
+                      test.title.toLowerCase().includes('english') ? 'English' :
+                      test.title.toLowerCase().includes('science') ? 'Science' :
+                      test.title.toLowerCase().includes('history') ? 'History' : 'Other';
+      
+      if (existing) {
+        existing.scores.push(test.score);
+      } else {
+        topicMap.set(test.title, { scores: [test.score], category });
+      }
+    });
+
+    // Convert to knowledge map nodes with positioning
+    const topics = Array.from(topicMap.entries()).map(([name, data], index) => {
+      const avgScore = data.scores.reduce((a, b) => a + b, 0) / data.scores.length;
+      
+      // Position nodes in a circular/cluster pattern by category
+      const categoryIndex = ['Mathematics', 'English', 'Science', 'History', 'Other'].indexOf(data.category);
+      const angle = (categoryIndex * Math.PI * 2) / 5 + (index * 0.3);
+      const radius = 150 + (Math.random() * 50);
+      
+      return {
+        id: `topic-${index}`,
+        name,
+        category: data.category,
+        mastery: Math.round(avgScore),
+        testCount: data.scores.length,
+        averageScore: Math.round(avgScore),
+        x: 400 + Math.cos(angle) * radius,
+        y: 250 + Math.sin(angle) * radius,
+      };
+    });
+
+    return topics;
+  };
+
+  const knowledgeMapData = generateKnowledgeMapData();
 
   // Calculate comprehensive statistics using real data
   const calculateStats = () => {
@@ -311,295 +363,326 @@ const HistoryContent = () => {
 
   return (
     <div className="space-y-6">
-      {/* Comprehensive Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="text-2xl font-bold" style={{ color: '#581c87' }}>
-            {statsData.totalTests}
-          </div>
-          <div className="text-sm" style={{ color: '#737373' }}>Total Tests</div>
-        </div>
-        
-        <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="text-2xl font-bold" style={{ color: '#ea580c' }}>
-            {statsData.avgScore}%
-          </div>
-          <div className="text-sm" style={{ color: '#737373' }}>Average Score</div>
-        </div>
-        
-        <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="text-2xl font-bold" style={{ color: '#16a34a' }}>
-            {statsData.passRate}%
-          </div>
-          <div className="text-sm" style={{ color: '#737373' }}>Pass Rate</div>
-        </div>
-        
-        <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="flex items-center text-2xl font-bold" style={{ color: '#f59e0b' }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-2">
-              <path d="M6 9l6 6 6-6"/>
-            </svg>
-            {statsData.excellentCount}
-          </div>
-          <div className="text-sm" style={{ color: '#737373' }}>Excellent</div>
-        </div>
-        
-        <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="flex items-center text-2xl font-bold" style={{ color: '#581c87' }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-2">
-              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
-            </svg>
-            {statsData.currentStreak}
-          </div>
-          <div className="text-sm" style={{ color: '#737373' }}>Current Streak</div>
-        </div>
-        
-        <div className="bg-white rounded-xl p-4 shadow-sm">
-          <div className="flex items-center">
-            <div 
-              className="text-2xl font-bold flex items-center"
-              style={{ 
-                color: statsData.improvementTrend >= 0 ? '#16a34a' : '#dc2626' 
-              }}
-            >
-              {statsData.improvementTrend >= 0 ? (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1">
-                  <line x1="7" y1="17" x2="17" y2="7"/>
-                  <polyline points="17,7 17,13 11,7"/>
-                </svg>
-              ) : (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1">
-                  <line x1="17" y1="7" x2="7" y2="17"/>
-                  <polyline points="7,17 7,11 13,17"/>
-                </svg>
-              )}
-              {Math.abs(statsData.improvementTrend)}%
-            </div>
-          </div>
-          <div className="text-sm" style={{ color: '#737373' }}>Trend</div>
-        </div>
-      </div>
-
-      {/* Filters and Search */}
-      <div className="bg-white rounded-xl p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-          <div className="flex flex-wrap gap-3">
-            <select
-              value={selectedFilter}
-              onChange={(e) => setSelectedFilter(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-            >
-              {filterOptions.map(option => (
-                <option key={option.id} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-            >
-              {sortOptions.map(option => (
-                <option key={option.id} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          
-          <div className="relative flex-1 max-w-md">
-            <input
-              type="text"
-              placeholder="Search tests..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2 pl-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-            />
-            <svg
-              className="absolute left-3 top-2.5 w-4 h-4 text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
-        </div>
-        
-        <div className="mt-4 text-sm" style={{ color: '#737373' }}>
-          Showing {filteredTests.length} of {stats?.testHistory?.length || 0} tests
-        </div>
-      </div>
-
-      {/* Test History List */}
-      {filteredTests.length === 0 ? (
-        <div className="bg-white rounded-xl p-12 shadow-sm text-center">
-          <div className="mb-4">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mx-auto text-gray-400">
-              <circle cx="11" cy="11" r="8"/>
-              <path d="M21 21l-4.35-4.35"/>
-            </svg>
-          </div>
-          <h3 className="text-lg font-semibold mb-2" style={{ color: '#171717' }}>
-            No tests found
-          </h3>
-          <p className="text-sm" style={{ color: '#737373' }}>
-            Try adjusting your filters or search query
+      {/* Header with View Toggle */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold" style={{ color: colors.text }}>
+            Test History
+          </h1>
+          <p className="text-lg mt-2" style={{ color: colors.textSecondary }}>
+            Track your progress and identify areas for improvement
           </p>
         </div>
-      ) : (
-        <div className="space-y-3">
-          {filteredTests.map((test, index) => {
-            const badge = getScoreBadge(test.score);
-            return (
-              <div
-                key={`${test.id}-${index}`}
-                className="bg-white rounded-lg p-4 shadow-sm hover:shadow-md transition-all duration-200 border border-gray-100"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-4">
-                    <div
-                      className="w-12 h-12 rounded-lg flex items-center justify-center text-xl font-bold"
-                      style={{ 
-                        backgroundColor: `${getScoreColor(test.score)}20`,
-                        color: getScoreColor(test.score)
-                      }}
-                    >
-                      {getScoreIcon(test.score)}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-1">
-                        <h5 className="font-semibold text-lg" style={{ color: '#171717' }}>
-                          {test.title}
-                        </h5>
-                        <span
-                          className="px-2 py-1 rounded-full text-xs font-medium"
-                          style={{ 
-                            backgroundColor: badge.bg,
-                            color: badge.color
-                          }}
-                        >
-                          {badge.text}
-                        </span>
-                      </div>
-                      <p className="text-sm" style={{ color: '#737373' }}>
-                        Completed {formatDate(test.completedAt)}
-                      </p>
-                    </div>
+        
+        {/* View Mode Toggle */}
+        <div className="flex gap-2 p-1 rounded-xl" style={{ backgroundColor: colors.surface }}>
+          <button
+            onClick={() => setViewMode('map')}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg font-semibold transition-all"
+            style={{
+              backgroundColor: viewMode === 'map' ? colors.primary : 'transparent',
+              color: viewMode === 'map' ? '#ffffff' : colors.textSecondary,
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="3" />
+              <circle cx="12" cy="5" r="2" />
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
+              <circle cx="12" cy="19" r="2" />
+            </svg>
+            Knowledge Map
+          </button>
+          <button
+            onClick={() => setViewMode('list')}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg font-semibold transition-all"
+            style={{
+              backgroundColor: viewMode === 'list' ? colors.primary : 'transparent',
+              color: viewMode === 'list' ? '#ffffff' : colors.textSecondary,
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            List View
+          </button>
+        </div>
+      </div>
+
+      {/* Knowledge Map View */}
+      {viewMode === 'map' && knowledgeMapData.length > 0 && (
+        <KnowledgeMap topics={knowledgeMapData} />
+      )}
+
+      {/* Bento Grid List View */}
+      {viewMode === 'list' && (
+        <>
+          {/* Bento Grid Layout */}
+          <div className="grid grid-cols-12 gap-4 auto-rows-[minmax(120px,auto)]">
+            {/* Large Stats Card - Spans 2 rows, 4 columns */}
+            <div 
+              className="col-span-12 md:col-span-4 md:row-span-2 rounded-2xl p-6 relative overflow-hidden"
+              style={{ 
+                background: `linear-gradient(135deg, ${colors.primary} 0%, ${colors.primaryHover} 100%)`,
+              }}
+            >
+              <div className="relative z-10">
+                <h3 className="text-sm font-semibold text-white opacity-90 mb-2">
+                  Overall Performance
+                </h3>
+                <div className="text-5xl font-bold text-white mb-2">
+                  {statsData.avgScore}%
+                </div>
+                <p className="text-white opacity-75 text-sm mb-4">
+                  Average Score
+                </p>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-white text-sm">
+                    <span className="opacity-75">Total Tests:</span>
+                    <span className="font-semibold">{statsData.totalTests}</span>
                   </div>
-                  <div className="text-right">
-                    <div
-                      className="text-3xl font-bold mb-1"
-                      style={{ color: getScoreColor(test.score) }}
-                    >
-                      {test.score}%
-                    </div>
-                    <div className="text-xs" style={{ color: '#737373' }}>
-                      Score
-                    </div>
+                  <div className="flex items-center justify-between text-white text-sm">
+                    <span className="opacity-75">Pass Rate:</span>
+                    <span className="font-semibold">{statsData.passRate}%</span>
+                  </div>
+                  <div className="flex items-center justify-between text-white text-sm">
+                    <span className="opacity-75">Excellent:</span>
+                    <span className="font-semibold">{statsData.excellentCount}</span>
                   </div>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      )}
+              <div className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full bg-white opacity-10" />
+            </div>
 
-      {/* Performance Insights */}
-      {stats?.testHistory && stats.testHistory.length >= 5 && (
-        <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl p-6 border border-purple-100">
-          <h3 className="text-lg font-semibold mb-4" style={{ color: '#171717' }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="inline mr-2">
-              <line x1="18" y1="20" x2="18" y2="10"/>
-              <line x1="12" y1="20" x2="12" y2="4"/>
-              <line x1="6" y1="20" x2="6" y2="14"/>
-            </svg>
-            Performance Insights
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <h4 className="font-medium mb-2" style={{ color: '#581c87' }}>
-                Recent Performance
-              </h4>
-              <p className="text-sm" style={{ color: '#737373' }}>
-                {statsData.improvementTrend > 0 
-                  ? `You've improved by ${statsData.improvementTrend}% in your recent tests! Keep it up!`
-                  : statsData.improvementTrend < 0
-                  ? `Your scores have dropped by ${Math.abs(statsData.improvementTrend)}% recently. Consider reviewing your study materials.`
-                  : 'Your performance has been consistent. Great job maintaining your level!'
-                }
-              </p>
-              {stats.recentActivity && (
-                <div className="mt-2 text-xs" style={{ color: '#737373' }}>
-                  Last 7 days: {stats.recentActivity.testsCompleted} tests, {stats.recentActivity.averageScore}% avg score
+            {/* Streak Card */}
+            <div 
+              className="col-span-6 md:col-span-4 rounded-2xl p-6"
+              style={{ backgroundColor: colors.surface }}
+            >
+              <div className="flex items-center gap-3 mb-2">
+                <div 
+                  className="w-10 h-10 rounded-full flex items-center justify-center"
+                  style={{ backgroundColor: '#ea580c20' }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2">
+                    <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div className="text-2xl font-bold" style={{ color: colors.text }}>
+                    {statsData.currentStreak}
+                  </div>
+                  <div className="text-xs" style={{ color: colors.textSecondary }}>
+                    Day Streak
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Trend Card */}
+            <div 
+              className="col-span-6 md:col-span-4 rounded-2xl p-6"
+              style={{ backgroundColor: colors.surface }}
+            >
+              <div className="flex items-center gap-3 mb-2">
+                <div 
+                  className="w-10 h-10 rounded-full flex items-center justify-center"
+                  style={{ 
+                    backgroundColor: statsData.improvementTrend >= 0 ? '#16a34a20' : '#dc262620' 
+                  }}
+                >
+                  {statsData.improvementTrend >= 0 ? (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2">
+                      <line x1="7" y1="17" x2="17" y2="7"/>
+                      <polyline points="17,7 17,13 11,7"/>
+                    </svg>
+                  ) : (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2">
+                      <line x1="17" y1="7" x2="7" y2="17"/>
+                      <polyline points="7,17 7,11 13,17"/>
+                    </svg>
+                  )}
+                </div>
+                <div>
+                  <div 
+                    className="text-2xl font-bold"
+                    style={{ 
+                      color: statsData.improvementTrend >= 0 ? '#16a34a' : '#dc2626' 
+                    }}
+                  >
+                    {statsData.improvementTrend >= 0 ? '+' : ''}{statsData.improvementTrend}%
+                  </div>
+                  <div className="text-xs" style={{ color: colors.textSecondary }}>
+                    Trend
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Search and Filters - Spans full width */}
+            <div 
+              className="col-span-12 md:col-span-8 rounded-2xl p-6"
+              style={{ backgroundColor: colors.surface }}
+            >
+              <div className="flex flex-col md:flex-row gap-4">
+                <div className="relative flex-1">
+                  <input
+                    type="text"
+                    placeholder="Search tests..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full px-4 py-2 pl-10 rounded-lg text-sm focus:outline-none focus:ring-2"
+                    style={{ 
+                      backgroundColor: colors.background,
+                      borderColor: colors.border,
+                      color: colors.text,
+                    }}
+                  />
+                  <svg
+                    className="absolute left-3 top-2.5 w-4 h-4"
+                    style={{ color: colors.textSecondary }}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
+                <select
+                  value={selectedFilter}
+                  onChange={(e) => setSelectedFilter(e.target.value)}
+                  className="px-4 py-2 rounded-lg text-sm focus:outline-none focus:ring-2"
+                  style={{ 
+                    backgroundColor: colors.background,
+                    borderColor: colors.border,
+                    color: colors.text,
+                  }}
+                >
+                  {filterOptions.map(option => (
+                    <option key={option.id} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="px-4 py-2 rounded-lg text-sm focus:outline-none focus:ring-2"
+                  style={{ 
+                    backgroundColor: colors.background,
+                    borderColor: colors.border,
+                    color: colors.text,
+                  }}
+                >
+                  {sortOptions.map(option => (
+                    <option key={option.id} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="mt-3 text-sm" style={{ color: colors.textSecondary }}>
+                Showing {filteredTests.length} of {stats?.testHistory?.length || 0} tests
+              </div>
+            </div>
+
+            {/* Recent Tests - Spans remaining space */}
+            <div 
+              className="col-span-12 rounded-2xl p-6"
+              style={{ backgroundColor: colors.surface }}
+            >
+              <h3 className="text-lg font-semibold mb-4" style={{ color: colors.text }}>
+                Recent Tests
+              </h3>
+              
+              {filteredTests.length === 0 ? (
+                <div className="text-center py-12">
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mx-auto mb-4" style={{ color: colors.textMuted }}>
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="M21 21l-4.35-4.35"/>
+                  </svg>
+                  <h4 className="text-lg font-semibold mb-2" style={{ color: colors.text }}>
+                    No tests found
+                  </h4>
+                  <p className="text-sm" style={{ color: colors.textSecondary }}>
+                    Try adjusting your filters or search query
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredTests.slice(0, 9).map((test, index) => {
+                    const badge = getScoreBadge(test.score);
+                    return (
+                      <div
+                        key={`${test.id}-${index}`}
+                        className="rounded-xl p-4 border transition-all duration-200 hover:shadow-lg cursor-pointer"
+                        style={{ 
+                          backgroundColor: colors.background,
+                          borderColor: colors.border,
+                        }}
+                      >
+                        <div className="flex items-start justify-between mb-3">
+                          <div
+                            className="w-12 h-12 rounded-lg flex items-center justify-center text-xl font-bold"
+                            style={{ 
+                              backgroundColor: `${getScoreColor(test.score)}20`,
+                              color: getScoreColor(test.score)
+                            }}
+                          >
+                            {getScoreIcon(test.score)}
+                          </div>
+                          <span
+                            className="px-2 py-1 rounded-full text-xs font-medium"
+                            style={{ 
+                              backgroundColor: badge.bg,
+                              color: badge.color
+                            }}
+                          >
+                            {badge.text}
+                          </span>
+                        </div>
+                        <h5 className="font-semibold mb-1 truncate" style={{ color: colors.text }}>
+                          {test.title}
+                        </h5>
+                        <p className="text-xs mb-3" style={{ color: colors.textSecondary }}>
+                          {formatDate(test.completedAt)}
+                        </p>
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs" style={{ color: colors.textSecondary }}>
+                            Score
+                          </span>
+                          <span
+                            className="text-2xl font-bold"
+                            style={{ color: getScoreColor(test.score) }}
+                          >
+                            {test.score}%
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
-            </div>
-            <div>
-              <h4 className="font-medium mb-2" style={{ color: '#581c87' }}>
-                Achievement Status
-              </h4>
-              <p className="text-sm" style={{ color: '#737373' }}>
-                {statsData.excellentCount >= 5 
-                  ? `Outstanding! You've achieved excellence in ${statsData.excellentCount} tests!`
-                  : statsData.passRate >= 80
-                  ? `Great consistency with ${statsData.passRate}% pass rate!`
-                  : 'Focus on improving your pass rate for better results.'
-                }
-              </p>
-              {statsData.totalTime !== "0h 0m" && (
-                <div className="mt-2 text-xs" style={{ color: '#737373' }}>
-                  Total study time: {statsData.totalTime}
-                </div>
+              
+              {filteredTests.length > 9 && (
+                <button
+                  className="mt-4 w-full py-3 rounded-xl font-semibold transition-all hover:opacity-90"
+                  style={{ 
+                    backgroundColor: colors.primary,
+                    color: '#ffffff',
+                  }}
+                >
+                  View All {filteredTests.length} Tests
+                </button>
               )}
             </div>
           </div>
-          
-          {/* Subject Performance */}
-          {stats.subjectPerformance && Object.keys(stats.subjectPerformance).length > 0 && (
-            <div className="mt-4">
-              <h4 className="font-medium mb-2" style={{ color: '#581c87' }}>
-                Subject Performance
-              </h4>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                {Object.entries(stats.subjectPerformance).map(([subject, data]) => {
-                  const avgScore = Math.round(data.scores.reduce((sum, score) => sum + score, 0) / data.count);
-                  return (
-                    <div key={subject} className="text-center p-2 rounded-lg" style={{ backgroundColor: 'rgba(255,255,255,0.7)' }}>
-                      <div className="text-sm font-medium capitalize" style={{ color: '#171717' }}>{subject}</div>
-                      <div className="text-lg font-bold" style={{ color: avgScore >= 80 ? '#16a34a' : avgScore >= 60 ? '#f59e0b' : '#dc2626' }}>
-                        {avgScore}%
-                      </div>
-                      <div className="text-xs" style={{ color: '#737373' }}>{data.count} tests</div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          
-          {/* Difficulty Performance */}
-          {stats.difficultyPerformance && Object.keys(stats.difficultyPerformance).length > 0 && (
-            <div className="mt-4">
-              <h4 className="font-medium mb-2" style={{ color: '#581c87' }}>
-                Performance by Difficulty
-              </h4>
-              <div className="grid grid-cols-3 gap-2">
-                {Object.entries(stats.difficultyPerformance).map(([difficulty, data]) => (
-                  <div key={difficulty} className="text-center p-2 rounded-lg" style={{ backgroundColor: 'rgba(255,255,255,0.7)' }}>
-                    <div className="text-sm font-medium capitalize" style={{ color: '#171717' }}>{difficulty}</div>
-                    <div className="text-lg font-bold" style={{ color: data.averageScore >= 80 ? '#16a34a' : data.averageScore >= 60 ? '#f59e0b' : '#dc2626' }}>
-                      {data.averageScore}%
-                    </div>
-                    <div className="text-xs" style={{ color: '#737373' }}>{data.testCount} tests</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        </>
       )}
     </div>
   );

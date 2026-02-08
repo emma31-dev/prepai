@@ -2,6 +2,7 @@ import { useState, useRef, useCallback } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { resourceService, validateFile } from '../../services/resourceService';
 import type { ResourceCategory, UploadProgress, CreateResourceInput } from '../../types/resource';
+import ScanningAnimation from './ScanningAnimation';
 
 interface ResourceUploadModalProps {
   isOpen: boolean;
@@ -245,6 +246,63 @@ const ResourceUploadModal = ({ isOpen, onClose, onSuccess }: ResourceUploadModal
         className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl mx-4"
         style={{ backgroundColor: '#ffffff' }}
       >
+        {/* Scanning Overlay - Shows when uploading */}
+        {isUploading && selectedFiles.length > 0 && (
+          <div className="absolute inset-0 z-50 rounded-2xl overflow-hidden">
+            <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0, 0, 0, 0.95)' }}>
+              <div className="h-full flex flex-col">
+                {/* Header */}
+                <div className="p-6 border-b" style={{ borderColor: 'rgba(124, 58, 237, 0.3)' }}>
+                  <h3 className="text-xl font-bold text-white mb-2">
+                    Processing Your Resource
+                  </h3>
+                  <p className="text-sm" style={{ color: '#94a3b8' }}>
+                    AI is analyzing and extracting content from your files...
+                  </p>
+                </div>
+
+                {/* Scanning Animation Area */}
+                <div className="flex-1 p-6">
+                  <div className="h-full rounded-xl overflow-hidden" style={{ backgroundColor: '#0f172a' }}>
+                    <ScanningAnimation 
+                      fileName={selectedFiles[0]?.name || 'Document'}
+                      filePreview={selectedFiles[0] ? URL.createObjectURL(selectedFiles[0]) : undefined}
+                    />
+                  </div>
+                </div>
+
+                {/* Progress Info */}
+                <div className="p-6 border-t" style={{ borderColor: 'rgba(124, 58, 237, 0.3)' }}>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between text-sm">
+                      <span style={{ color: '#94a3b8' }}>Files processed:</span>
+                      <span className="font-mono font-semibold" style={{ color: '#a855f7' }}>
+                        {uploadProgress.filter(p => p.status === 'complete').length} / {selectedFiles.length}
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: '#1e293b' }}>
+                      <div
+                        className="h-full transition-all duration-300"
+                        style={{
+                          background: 'linear-gradient(90deg, #7c3aed, #a855f7)',
+                          width: `${(uploadProgress.filter(p => p.status === 'complete').length / uploadProgress.length) * 100}%`,
+                          boxShadow: '0 0 10px rgba(124, 58, 237, 0.5)',
+                        }}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2 text-xs" style={{ color: '#64748b' }}>
+                      <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                      </svg>
+                      <span>Extracting text, analyzing content, and generating insights...</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Header */}
         <div
           className="sticky top-0 flex items-center justify-between p-6 border-b"
