@@ -22,13 +22,15 @@
 │ avatar_url      │  │    │ topic           │       │ difficulty      │       │ correct_answers │
 │ account_type    │  │    │ description     │       │ total_questions │       │ total_questions │
 │ google_id       │  │    │ images (JSON)   │       │ time_limit_mins │       │ time_taken_secs │
-│ notion_id       │  │    │ drive_folder_id │       │ questions (JSON)│       │ answers (JSON)  │
-│ integrations    │  │    │ notion_page_id  │       │ is_public       │       │ proctoring_data │
-│ streak_count    │  │    │ status          │       │ tags            │       │ started_at      │
-│ best_streak     │  │    │ created_at      │       │ created_at      │       │ completed_at    │
-│ total_tests     │  │    │ updated_at      │       │ updated_at      │       │ status          │
-│ preferences     │  │    └─────────────────┘       └─────────────────┘       │ created_at      │
-│ created_at      │                                                           └─────────────────┘
+│ google_refresh  │  │    │ drive_folder_id │       │ questions (JSON)│       │ answers (JSON)  │
+│ google_expires  │  │    │ notion_page_id  │       │ is_public       │       │ proctoring_data │
+│ notion_id       │  │    │ status          │       │ tags            │       │ started_at      │
+│ integrations    │  │    │ created_at      │       │ created_at      │       │ completed_at    │
+│ streak_count    │  │    │ updated_at      │       │ updated_at      │       │ status          │
+│ best_streak     │  │    └─────────────────┘       └─────────────────┘       │ created_at      │
+│ total_tests     │  │                                                         └─────────────────┘
+│ preferences     │  │
+│ created_at      │
 │ updated_at      │
 │ last_login_at   │
 └─────────────────┘
@@ -115,7 +117,9 @@ CREATE TABLE resources (
   category VARCHAR(50) NOT NULL CHECK (category IN ('math', 'english', 'science', 'history', 'geography', 'other')),
   topic VARCHAR(255) NOT NULL,
   description TEXT,
+  resource_type VARCHAR(20) DEFAULT 'image' CHECK (resource_type IN ('image', 'pdf', 'video', 'audio')),
   images JSONB NOT NULL DEFAULT '[]',
+  files JSONB DEFAULT '[]',
   status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'processed', 'failed')),
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
@@ -124,6 +128,7 @@ CREATE TABLE resources (
 -- Create indexes for resources table
 CREATE INDEX idx_resources_user_id ON resources(user_id);
 CREATE INDEX idx_resources_category ON resources(category);
+CREATE INDEX idx_resources_type ON resources(resource_type);
 CREATE INDEX idx_resources_status ON resources(status);
 
 -- Add trigger for updated_at
@@ -153,7 +158,9 @@ CREATE POLICY resources_delete_own ON resources
 
 ```sql
 -- Add Google and Notion integration fields to users table
-ALTER TABLE users ADD COLUMN google_id VARCHAR(255);
+ALTER TABLE users ADD COLUMN google_id VARCHAR(255) UNIQUE;
+ALTER TABLE users ADD COLUMN google_refresh_token TEXT;
+ALTER TABLE users ADD COLUMN google_token_expires_at BIGINT;
 ALTER TABLE users ADD COLUMN notion_id VARCHAR(255);
 ALTER TABLE users ADD COLUMN integrations JSONB DEFAULT '{"google": {"connected": false, "tokens": null, "drive_folder_id": null}, "notion": {"connected": false, "tokens": null, "workspace_id": null, "database_ids": {}}}';
 
@@ -164,8 +171,8 @@ ALTER TABLE resources ADD COLUMN notion_page_id VARCHAR(255);
 -- Add proctoring data to test_results table
 ALTER TABLE test_results ADD COLUMN proctoring_data JSONB DEFAULT '{"violations": [], "was_proctored": false, "proctoring_score": 100}';
 
--- Create indexes for integration fields
-CREATE INDEX idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL;
+-- Create indexes for integration fields (for efficient lookups)
+CREATE UNIQUE INDEX idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL;
 CREATE INDEX idx_users_notion_id ON users(notion_id) WHERE notion_id IS NOT NULL;
 CREATE INDEX idx_resources_drive_folder ON resources(drive_folder_id) WHERE drive_folder_id IS NOT NULL;
 CREATE INDEX idx_resources_notion_page ON resources(notion_page_id) WHERE notion_page_id IS NOT NULL;
@@ -283,7 +290,9 @@ CREATE POLICY tests_delete_own ON tests
 
 ```sql
 -- Update existing users table with integration fields
-ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id VARCHAR(255);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id VARCHAR(255) UNIQUE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_refresh_token TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_token_expires_at BIGINT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS notion_id VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS integrations JSONB DEFAULT '{"google": {"connected": false, "tokens": null, "drive_folder_id": null}, "notion": {"connected": false, "tokens": null, "workspace_id": null, "database_ids": {}}}';
 
@@ -294,8 +303,8 @@ ALTER TABLE resources ADD COLUMN IF NOT EXISTS notion_page_id VARCHAR(255);
 -- Update existing test_results table with proctoring data
 ALTER TABLE test_results ADD COLUMN IF NOT EXISTS proctoring_data JSONB DEFAULT '{"violations": [], "was_proctored": false, "proctoring_score": 100}';
 
--- Create indexes for new integration fields
-CREATE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL;
+-- Create indexes for new integration fields (for efficient lookups)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_users_notion_id ON users(notion_id) WHERE notion_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_resources_drive_folder ON resources(drive_folder_id) WHERE drive_folder_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_resources_notion_page ON resources(notion_page_id) WHERE notion_page_id IS NOT NULL;
@@ -363,7 +372,9 @@ CREATE TABLE users (
   full_name VARCHAR(255) NOT NULL,
   avatar_url TEXT,
   account_type VARCHAR(20) DEFAULT 'standard' CHECK (account_type IN ('standard', 'admin')),
-  google_id VARCHAR(255),
+  google_id VARCHAR(255) UNIQUE,
+  google_refresh_token TEXT,
+  google_token_expires_at BIGINT,
   notion_id VARCHAR(255),
   integrations JSONB DEFAULT '{"google": {"connected": false, "tokens": null, "drive_folder_id": null}, "notion": {"connected": false, "tokens": null, "workspace_id": null, "database_ids": {}}}',
   streak_count INTEGER DEFAULT 0,
@@ -381,8 +392,8 @@ CREATE INDEX idx_users_email ON users(email);
 -- Index for account type queries
 CREATE INDEX idx_users_account_type ON users(account_type);
 
--- Indexes for integration fields
-CREATE INDEX idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL;
+-- Indexes for integration fields (for efficient lookups)
+CREATE UNIQUE INDEX idx_users_google_id ON users(google_id) WHERE google_id IS NOT NULL;
 CREATE INDEX idx_users_notion_id ON users(notion_id) WHERE notion_id IS NOT NULL;
 ```
 
@@ -396,7 +407,9 @@ CREATE TABLE resources (
   category VARCHAR(50) NOT NULL CHECK (category IN ('math', 'english', 'science', 'history', 'geography', 'other')),
   topic VARCHAR(255) NOT NULL,
   description TEXT,
+  resource_type VARCHAR(20) DEFAULT 'image' CHECK (resource_type IN ('image', 'pdf', 'video', 'audio')),
   images JSONB NOT NULL DEFAULT '[]',
+  files JSONB DEFAULT '[]',
   drive_folder_id VARCHAR(255),
   notion_page_id VARCHAR(255),
   status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'processed', 'failed')),
@@ -409,6 +422,9 @@ CREATE INDEX idx_resources_user_id ON resources(user_id);
 
 -- Index for category filtering
 CREATE INDEX idx_resources_category ON resources(category);
+
+-- Index for resource type filtering
+CREATE INDEX idx_resources_type ON resources(resource_type);
 
 -- Index for status filtering
 CREATE INDEX idx_resources_status ON resources(status);
@@ -723,13 +739,156 @@ ORDER BY tr.completed_at DESC;
 UPDATE users 
 SET 
   google_id = $2,
+  google_refresh_token = $3,
+  google_token_expires_at = $4,
   integrations = jsonb_set(
     integrations,
     '{google}',
     jsonb_build_object(
       'connected', true,
-      'tokens', $3::jsonb,
-      'drive_folder_id', $4
+      'tokens', $5::jsonb,
+      'drive_folder_id', $6
+    )
+  ),
+  updated_at = NOW()
+WHERE id = $1;
+```
+
+### Get user's Google OAuth tokens for refresh
+```sql
+SELECT 
+  id,
+  email,
+  google_id,
+  google_refresh_token,
+  google_token_expires_at
+FROM users
+WHERE id = $1 AND google_id IS NOT NULL;
+```
+
+### Update Google access token after refresh
+```sql
+UPDATE users 
+SET 
+  google_token_expires_at = $2,
+  updated_at = NOW()
+WHERE id = $1;
+```
+
+### Check if user's Google token is expired
+```sql
+SELECT 
+  id,
+  email,
+  google_id,
+  google_refresh_token,
+  google_token_expires_at,
+  CASE 
+    WHEN google_token_expires_at IS NULL THEN true
+    WHEN google_token_expires_at < EXTRACT(EPOCH FROM NOW()) * 1000 THEN true
+    ELSE false
+  END as is_token_expired
+FROM users
+WHERE id = $1;
+```
+
+### Find user by Google ID (for OAuth callback)
+```sql
+SELECT 
+  id,
+  email,
+  full_name,
+  avatar_url,
+  google_id,
+  google_refresh_token,
+  google_token_expires_at,
+  account_type,
+  created_at
+FROM users
+WHERE google_id = $1;
+```
+
+### Find user by email (for linking Google account)
+```sql
+SELECT 
+  id,
+  email,
+  full_name,
+  avatar_url,
+  google_id,
+  account_type,
+  created_at
+FROM users
+WHERE email = $1;
+```
+
+### Create new user with Google OAuth
+```sql
+INSERT INTO users (
+  email,
+  password_hash,
+  full_name,
+  avatar_url,
+  google_id,
+  google_refresh_token,
+  google_token_expires_at,
+  integrations
+) VALUES (
+  $1,
+  '',  -- Empty password hash for Google-only users
+  $2,
+  $3,
+  $4,
+  $5,
+  $6,
+  jsonb_set(
+    '{"google": {"connected": false, "tokens": null, "drive_folder_id": null}, "notion": {"connected": false, "tokens": null, "workspace_id": null, "database_ids": {}}}'::jsonb,
+    '{google}',
+    jsonb_build_object(
+      'connected', true,
+      'tokens', null,
+      'drive_folder_id', null
+    )
+  )
+)
+RETURNING id, email, full_name, avatar_url, google_id, account_type, created_at;
+```
+
+### Link Google account to existing user
+```sql
+UPDATE users 
+SET 
+  google_id = $2,
+  google_refresh_token = $3,
+  google_token_expires_at = $4,
+  integrations = jsonb_set(
+    COALESCE(integrations, '{"google": {"connected": false}, "notion": {"connected": false}}'::jsonb),
+    '{google}',
+    jsonb_build_object(
+      'connected', true,
+      'tokens', null,
+      'drive_folder_id', null
+    )
+  ),
+  updated_at = NOW()
+WHERE id = $1
+RETURNING id, email, full_name, avatar_url, google_id, account_type;
+```
+
+### Disconnect Google account from user
+```sql
+UPDATE users 
+SET 
+  google_id = NULL,
+  google_refresh_token = NULL,
+  google_token_expires_at = NULL,
+  integrations = jsonb_set(
+    integrations,
+    '{google}',
+    jsonb_build_object(
+      'connected', false,
+      'tokens', null,
+      'drive_folder_id', null
     )
   ),
   updated_at = NOW()

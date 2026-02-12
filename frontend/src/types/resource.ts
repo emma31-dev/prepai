@@ -8,7 +8,20 @@ export type ResourceCategory = 'math' | 'english' | 'science' | 'history' | 'geo
 // Status of resource processing
 export type ResourceStatus = 'pending' | 'processed' | 'failed';
 
-// Individual image within a resource
+// Type of resource content
+export type ResourceType = 'image' | 'pdf' | 'video' | 'audio';
+
+// Individual file within a resource
+export interface ResourceFile {
+  id: number;
+  url: string;
+  filename: string;
+  size_bytes: number;
+  type: ResourceType;
+  uploaded_at: string;
+}
+
+// Legacy: Individual image within a resource (for backward compatibility)
 export interface ResourceImage {
   id: number;
   url: string;
@@ -25,7 +38,9 @@ export interface Resource {
   category: ResourceCategory;
   topic: string;
   description: string | null;
-  images: ResourceImage[];
+  resource_type: ResourceType;
+  images: ResourceImage[]; // Legacy field - will be deprecated
+  files?: ResourceFile[]; // New field for all file types
   status: ResourceStatus;
   created_at: string;
   updated_at: string;

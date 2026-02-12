@@ -940,37 +940,95 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 
       const accessToken = authHeader.replace('Bearer ', '');
 
-      // Validate the session with Supabase
-      const { data, error } = await supabase.auth.getUser(accessToken);
+      // Check if this is a Google-authenticated session
+      // Google tokens are prefixed with "google:" for identification
+      const isGoogleAuth = accessToken.startsWith('google:');
+      
+      let userId: string | null = null;
+      let userEmail: string | null = null;
+      let emailVerified = false;
 
-      if (error || !data.user) {
+      if (isGoogleAuth) {
+        // Handle Google-authenticated users
+        const googleToken = accessToken.replace('google:', '');
+        
+        try {
+          // Verify Google token by fetching user info
+          const response = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+            headers: {
+              Authorization: `Bearer ${googleToken}`,
+            },
+          });
+
+          if (!response.ok) {
+            set.status = 401;
+            return { success: false, message: 'Invalid or expired Google session' };
+          }
+
+          const googleProfile = await response.json();
+          userEmail = googleProfile.email;
+          emailVerified = true; // Google verifies emails
+
+          // Find user by Google ID or email
+          const { data: user, error: userError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('email', userEmail)
+            .single();
+
+          if (userError || !user) {
+            set.status = 401;
+            return { success: false, message: 'User not found' };
+          }
+
+          userId = user.id;
+        } catch (error) {
+          console.error('Error validating Google session:', error);
+          set.status = 401;
+          return { success: false, message: 'Failed to validate Google session' };
+        }
+      } else {
+        // Handle Supabase-authenticated users
+        const { data, error } = await supabase.auth.getUser(accessToken);
+
+        if (error || !data.user) {
+          set.status = 401;
+          return { success: false, message: 'Invalid or expired session' };
+        }
+
+        userId = data.user.id;
+        userEmail = data.user.email || null;
+        emailVerified = data.user.email_confirmed_at !== null;
+      }
+
+      if (!userId) {
         set.status = 401;
-        return { success: false, message: 'Invalid or expired session' };
+        return { success: false, message: 'Invalid session' };
       }
 
       // Fetch user profile from database
       let { data: userProfile, error: profileError } = await supabase
         .from('users')
         .select('*')
-        .eq('id', data.user.id)
+        .eq('id', userId)
         .single();
 
       // If user doesn't exist by ID, try to find by email
-      if (profileError && profileError.code === 'PGRST116') {
+      if (profileError && profileError.code === 'PGRST116' && userEmail) {
         console.log('User not found by ID during session check, trying email lookup...');
         
         const { data: userByEmail, error: emailError } = await supabase
           .from('users')
           .select('*')
-          .eq('email', data.user.email)
+          .eq('email', userEmail)
           .single();
 
         if (userByEmail && !emailError) {
           console.log('Found user by email, updating ID to match auth...');
           const { data: updatedUser, error: updateError } = await supabase
             .from('users')
-            .update({ id: data.user.id })
-            .eq('email', data.user.email)
+            .update({ id: userId })
+            .eq('email', userEmail)
             .select()
             .single();
 
@@ -988,11 +1046,12 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
           const { data: newUser, error: createError } = await supabase
             .from('users')
             .insert({
-              id: data.user.id,
-              email: data.user.email,
-              full_name: data.user.user_metadata?.full_name || '',
+              id: userId,
+              email: userEmail,
+              full_name: '',
               plan_type: 'free',
-              password_hash: 'supabase_auth',
+              password_hash: isGoogleAuth ? 'google_oauth' : 'supabase_auth',
+              email_verified: emailVerified,
             })
             .select()
             .single();
@@ -1016,21 +1075,23 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         avatarUrl: userProfile.avatar_url,
         age: userProfile.age,
         planType: userProfile.plan_type,
-        emailVerified: data.user.email_confirmed_at !== null,
+        emailVerified: userProfile.email_verified || emailVerified,
+        isGoogleAuth: isGoogleAuth || !!userProfile.google_id, // Mark if Google-authenticated
       } : {
-        id: data.user.id,
-        email: data.user.email,
-        fullName: data.user.user_metadata?.full_name || '',
+        id: userId,
+        email: userEmail || '',
+        fullName: '',
         avatarUrl: null,
         age: null,
         planType: 'free',
-        emailVerified: data.user.email_confirmed_at !== null,
+        emailVerified: emailVerified,
+        isGoogleAuth: isGoogleAuth,
       };
 
       return {
         success: true,
         user: mappedUser,
-        emailVerified: data.user.email_confirmed_at !== null,
+        emailVerified: mappedUser.emailVerified,
       };
     }
   );

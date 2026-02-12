@@ -114,9 +114,9 @@ export const resourceRoutes = new Elysia({ prefix: '/resources' })
         return { success: false, message: auth.error };
       }
 
-      const { title, category, topic, description, images } = body;
+      const { title, category, topic, description, images, files, resource_type } = body;
 
-      console.log('Create resource request:', { title, category, topic, imagesCount: images?.length });
+      console.log('Create resource request:', { title, category, topic, imagesCount: images?.length, filesCount: files?.length, resource_type });
 
       // Validate category
       if (!VALID_CATEGORIES.includes(category as ResourceCategory)) {
@@ -142,6 +142,10 @@ export const resourceRoutes = new Elysia({ prefix: '/resources' })
         return { success: false, message: 'Description must be 1000 characters or less' };
       }
 
+      // Validate resource_type
+      const validResourceTypes = ['image', 'pdf', 'video', 'audio'];
+      const finalResourceType = resource_type && validResourceTypes.includes(resource_type) ? resource_type : 'image';
+
       const { data, error } = await supabase
         .from('resources')
         .insert({
@@ -150,7 +154,9 @@ export const resourceRoutes = new Elysia({ prefix: '/resources' })
           category,
           topic: topic.trim(),
           description: description?.trim() || null,
+          resource_type: finalResourceType,
           images: images || [],
+          files: files || [],
           status: 'pending',
         })
         .select()
@@ -171,6 +177,8 @@ export const resourceRoutes = new Elysia({ prefix: '/resources' })
         topic: t.String(),
         description: t.Optional(t.Union([t.String(), t.Null()])),
         images: t.Optional(t.Array(t.Any())),
+        files: t.Optional(t.Array(t.Any())),
+        resource_type: t.Optional(t.String()),
       }),
     }
   )

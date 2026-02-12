@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useStats } from "../../contexts/StatsContext";
 import KnowledgeMap from "./KnowledgeMap";
 import { useThemeColors } from "../../hooks/useTheme";
+import { deleteQuiz } from "../../services/quizService";
 
 interface FilterOption {
   id: string;
@@ -10,12 +11,13 @@ interface FilterOption {
 }
 
 const HistoryContent = () => {
-  const { stats, isLoading, error } = useStats();
+  const { stats, isLoading, error, refreshStats } = useStats();
   const colors = useThemeColors();
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('recent');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
+  const [deletingTestId, setDeletingTestId] = useState<string | null>(null);
 
   const filterOptions: FilterOption[] = [
     { id: 'all', label: 'All Tests', value: 'all' },
@@ -166,6 +168,27 @@ const HistoryContent = () => {
   };
 
   const statsData = calculateStats();
+
+  const handleDeleteTest = async (testId: string, event: React.MouseEvent) => {
+    event.stopPropagation(); // Prevent card click
+    
+    if (!confirm('Are you sure you want to delete this test? This action cannot be undone.')) {
+      return;
+    }
+
+    setDeletingTestId(testId);
+    
+    try {
+      await deleteQuiz(testId);
+      // Refresh stats to update the UI
+      await refreshStats();
+    } catch (err) {
+      console.error('Failed to delete test:', err);
+      alert(err instanceof Error ? err.message : 'Failed to delete test');
+    } finally {
+      setDeletingTestId(null);
+    }
+  };
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -617,15 +640,42 @@ const HistoryContent = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {filteredTests.slice(0, 9).map((test, index) => {
                     const badge = getScoreBadge(test.score);
+                    const isDeleting = deletingTestId === test.id;
                     return (
                       <div
                         key={`${test.id}-${index}`}
-                        className="rounded-xl p-4 border transition-all duration-200 hover:shadow-lg cursor-pointer"
+                        className="rounded-xl p-4 border transition-all duration-200 hover:shadow-lg cursor-pointer relative group"
                         style={{ 
                           backgroundColor: colors.background,
                           borderColor: colors.border,
+                          opacity: isDeleting ? 0.5 : 1,
                         }}
                       >
+                        {/* Delete Button */}
+                        <button
+                          onClick={(e) => handleDeleteTest(test.id, e)}
+                          disabled={isDeleting}
+                          className="absolute top-2 right-2 w-8 h-8 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity disabled:cursor-not-allowed"
+                          style={{ 
+                            backgroundColor: '#fef2f2',
+                            color: '#dc2626',
+                          }}
+                          title="Delete test"
+                        >
+                          {isDeleting ? (
+                            <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                            </svg>
+                          ) : (
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                              <line x1="10" y1="11" x2="10" y2="17" />
+                              <line x1="14" y1="11" x2="14" y2="17" />
+                            </svg>
+                          )}
+                        </button>
+
                         <div className="flex items-start justify-between mb-3">
                           <div
                             className="w-12 h-12 rounded-lg flex items-center justify-center text-xl font-bold"

@@ -1,6 +1,8 @@
 import { Elysia } from "elysia";
 import { cors } from "@elysiajs/cors";
 import { authRoutes } from "./auth";
+import { googleAuthRoutes } from "./googleAuth";
+import { driveRoutes } from "./drive";
 import { resourceRoutes } from "./resources";
 import { quizRoutes } from "./quizzes";
 import { imageUploadRoutes } from "./lib/imageUpload";
@@ -19,6 +21,8 @@ const app = new Elysia()
     })
   )
   .use(authRoutes)
+  .use(googleAuthRoutes)
+  .use(driveRoutes)
   .use(passwordResetRoutes)
   .use(resourceRoutes)
   .use(quizRoutes)

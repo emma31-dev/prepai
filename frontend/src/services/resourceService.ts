@@ -2,40 +2,69 @@ import { supabase } from '../lib/supabase';
 import type {
   Resource,
   ResourceImage,
+  ResourceFile,
+  ResourceType,
   ResourceFilters,
   CreateResourceInput,
 } from '../types/resource';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const BUCKET_NAME = 'resources';
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-const ALLOWED_TYPES = ['image/png', 'image/jpg', 'image/jpeg', 'image/webp'];
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB for videos/PDFs
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB for images
+const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpg', 'image/jpeg', 'image/webp'];
+const ALLOWED_PDF_TYPES = ['application/pdf'];
+const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+const ALLOWED_AUDIO_TYPES = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/webm', 'audio/ogg'];
 
 /**
  * Validate file type and size
  */
 export const validateFile = (file: File): { valid: boolean; error?: string } => {
-  if (!ALLOWED_TYPES.includes(file.type)) {
-    return { valid: false, error: 'Only PNG, JPG, JPEG, WEBP files are allowed' };
+  const isImage = ALLOWED_IMAGE_TYPES.includes(file.type);
+  const isPDF = ALLOWED_PDF_TYPES.includes(file.type);
+  const isVideo = ALLOWED_VIDEO_TYPES.includes(file.type);
+  const isAudio = ALLOWED_AUDIO_TYPES.includes(file.type);
+
+  if (!isImage && !isPDF && !isVideo && !isAudio) {
+    return { valid: false, error: 'Only images (PNG, JPG, JPEG, WEBP), PDFs, videos (MP4, WEBM, MOV), and audio (MP3, WAV, WEBM, OGG) files are allowed' };
   }
-  if (file.size > MAX_FILE_SIZE) {
-    return { valid: false, error: 'File exceeds 5MB limit' };
+
+  const maxSize = isImage ? MAX_IMAGE_SIZE : MAX_FILE_SIZE;
+  if (file.size > maxSize) {
+    const maxSizeMB = maxSize / (1024 * 1024);
+    return { valid: false, error: `File exceeds ${maxSizeMB}MB limit` };
   }
+
   return { valid: true };
 };
 
 /**
- * Upload a single image to Supabase storage
+ * Upload a single file to Supabase storage
  */
-export const uploadImage = async (
+export const uploadFile = async (
   file: File,
   resourceId: string,
   userId: string,
   fileIndex: number
-): Promise<ResourceImage> => {
+): Promise<ResourceFile> => {
   const validation = validateFile(file);
   if (!validation.valid) {
     throw new Error(validation.error);
+  }
+
+  // Determine file type
+  let fileType: ResourceType;
+  if (ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    fileType = 'image';
+  } else if (ALLOWED_PDF_TYPES.includes(file.type)) {
+    fileType = 'pdf';
+  } else if (ALLOWED_VIDEO_TYPES.includes(file.type)) {
+    fileType = 'video';
+  } else if (ALLOWED_AUDIO_TYPES.includes(file.type)) {
+    fileType = 'audio';
+  } else {
+    throw new Error('Unsupported file type');
   }
 
   const fileName = `${fileIndex + 1}_${file.name}`;
@@ -43,7 +72,9 @@ export const uploadImage = async (
 
   const { error: uploadError } = await supabase.storage
     .from(BUCKET_NAME)
-    .upload(filePath, file);
+    .upload(filePath, file, {
+      contentType: file.type,
+    });
 
   if (uploadError) {
     throw new Error(`Failed to upload ${file.name}: ${uploadError.message}`);
@@ -58,7 +89,27 @@ export const uploadImage = async (
     url: urlData.publicUrl,
     filename: file.name,
     size_bytes: file.size,
+    type: fileType,
     uploaded_at: new Date().toISOString(),
+  };
+};
+
+/**
+ * Upload a single image to Supabase storage (legacy - for backward compatibility)
+ */
+export const uploadImage = async (
+  file: File,
+  resourceId: string,
+  userId: string,
+  fileIndex: number
+): Promise<ResourceImage> => {
+  const fileData = await uploadFile(file, resourceId, userId, fileIndex);
+  return {
+    id: fileData.id,
+    url: fileData.url,
+    filename: fileData.filename,
+    size_bytes: fileData.size_bytes,
+    uploaded_at: fileData.uploaded_at,
   };
 };
 
@@ -155,7 +206,7 @@ export const createAudioResource = async (
 
 
 /**
- * Create a new resource with uploaded images via backend API
+ * Create a new resource with uploaded files via backend API
  */
 export const createResource = async (
   input: CreateResourceInput,
@@ -165,20 +216,23 @@ export const createResource = async (
   // Generate a temporary ID for organizing uploads
   const resourceId = crypto.randomUUID();
 
-  // Upload all images to Supabase storage first
-  const uploadedImages: ResourceImage[] = [];
+  // Upload all files to Supabase storage first
+  const uploadedFiles: ResourceFile[] = [];
   for (let i = 0; i < input.files.length; i++) {
-    const image = await uploadImage(input.files[i], resourceId, userId, i);
-    uploadedImages.push(image);
+    const file = await uploadFile(input.files[i], resourceId, userId, i);
+    uploadedFiles.push(file);
   }
+
+  // Determine primary resource type (use first file's type)
+  const resourceType = uploadedFiles[0]?.type || 'image';
 
   // Get access token from localStorage if not provided
   const token = accessToken || getStoredAccessToken();
   
   if (!token) {
     // Clean up uploaded files on auth failure
-    for (const img of uploadedImages) {
-      const filePath = `${userId}/${resourceId}/${img.id}_${img.filename}`;
+    for (const file of uploadedFiles) {
+      const filePath = `${userId}/${resourceId}/${file.id}_${file.filename}`;
       await supabase.storage.from(BUCKET_NAME).remove([filePath]);
     }
     throw new Error('Authentication required. Please ensure you are logged in.');
@@ -196,7 +250,16 @@ export const createResource = async (
       category: input.category,
       topic: input.topic,
       description: input.description || null,
-      images: uploadedImages,
+      resource_type: resourceType,
+      files: uploadedFiles,
+      // Legacy: also send as images for backward compatibility
+      images: uploadedFiles.map(f => ({
+        id: f.id,
+        url: f.url,
+        filename: f.filename,
+        size_bytes: f.size_bytes,
+        uploaded_at: f.uploaded_at,
+      })),
     }),
   });
 
@@ -204,8 +267,8 @@ export const createResource = async (
 
   if (!response.ok || !data.success) {
     // Clean up uploaded files on failure
-    for (const img of uploadedImages) {
-      const filePath = `${userId}/${resourceId}/${img.id}_${img.filename}`;
+    for (const file of uploadedFiles) {
+      const filePath = `${userId}/${resourceId}/${file.id}_${file.filename}`;
       await supabase.storage.from(BUCKET_NAME).remove([filePath]);
     }
     throw new Error(data.message || 'Failed to create resource');

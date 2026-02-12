@@ -133,14 +133,21 @@ export const useAuth = () => {
 
       try {
         // Validate existing session with backend
+        // The backend will handle both Supabase and Google-authenticated sessions
         const response = await authService.getSession(accessToken);
         
         if (response.success && response.user) {
           // Session is valid, update auth state with fresh user data
+          // Preserve the isGoogleAuth flag if the token is a Google token
+          const isGoogleAuth = accessToken.startsWith('google:');
+          
           updateAuthState({
             isAuthenticated: true,
             isLoading: false,
-            user: response.user,
+            user: {
+              ...response.user,
+              isGoogleAuth: isGoogleAuth || response.user.isGoogleAuth,
+            },
           });
         } else {
           // Session is invalid, clear auth state

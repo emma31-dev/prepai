@@ -12,6 +12,10 @@ export interface Question {
   options: string[];
   correctAnswer: number;
   explanation: string;
+  detailedExplanation?: string; // Comprehensive explanation for gap analysis
+  pageReference?: string; // Page or section reference from the source material
+  conceptsTested?: string[]; // Key concepts being tested
+  commonMistakes?: string[]; // Common misconceptions or mistakes
 }
 
 // Main quiz entity matching database schema

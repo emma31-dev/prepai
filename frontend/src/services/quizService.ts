@@ -185,10 +185,6 @@ export const submitQuiz = async (
 
   return data.result as TestResult & { questions: Question[] };
 };
-
-/**
- * Delete a quiz by ID
- */
 export const deleteQuiz = async (
   quizId: string,
   accessToken?: string

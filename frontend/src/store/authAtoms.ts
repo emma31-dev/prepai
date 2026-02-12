@@ -27,6 +27,9 @@ export interface User {
       workspaceId?: string;
     };
   };
+  // Google OAuth fields (for tracking authentication method)
+  googleId?: string;
+  isGoogleAuth?: boolean;
 }
 
 /**

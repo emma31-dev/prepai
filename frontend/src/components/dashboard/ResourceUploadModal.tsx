@@ -20,7 +20,7 @@ const CATEGORIES: { value: ResourceCategory; label: string }[] = [
 ];
 
 const MAX_FILES = 10;
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 
 const ResourceUploadModal = ({ isOpen, onClose, onSuccess }: ResourceUploadModalProps) => {
   const { user, accessToken } = useAuth();
@@ -71,7 +71,7 @@ const ResourceUploadModal = ({ isOpen, onClose, onSuccess }: ResourceUploadModal
     }
 
     if (selectedFiles.length === 0) {
-      errors.files = 'At least one image is required';
+      errors.files = 'At least one file is required';
     }
 
     setFormErrors(errors);
@@ -470,7 +470,7 @@ const ResourceUploadModal = ({ isOpen, onClose, onSuccess }: ResourceUploadModal
           {/* Drag and Drop Zone */}
           <div>
             <label className="block text-sm font-medium mb-2" style={{ color: '#171717' }}>
-              Images <span style={{ color: '#dc2626' }}>*</span>
+              Files <span style={{ color: '#dc2626' }}>*</span>
             </label>
             <div
               onClick={() => !isUploading && fileInputRef.current?.click()}
@@ -489,21 +489,25 @@ const ResourceUploadModal = ({ isOpen, onClose, onSuccess }: ResourceUploadModal
                 style={{ backgroundColor: '#fff7ed' }}
               >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                  <circle cx="12" cy="13" r="4" />
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
               </div>
               <p className="font-medium" style={{ color: '#171717' }}>
-                Drop images here or click to browse
+                Drop files here or click to browse
               </p>
               <p className="text-sm mt-1" style={{ color: '#737373' }}>
-                Max {MAX_FILES} images, {MAX_FILE_SIZE / (1024 * 1024)}MB each (PNG, JPG, JPEG, WEBP)
+                Max {MAX_FILES} files, {MAX_FILE_SIZE / (1024 * 1024)}MB each
+              </p>
+              <p className="text-xs mt-2" style={{ color: '#a3a3a3' }}>
+                Supported: Images (PNG, JPG, JPEG, WEBP), PDFs, Videos (MP4, WEBM, MOV), Audio (MP3, WAV, WEBM, OGG)
               </p>
             </div>
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/png,image/jpg,image/jpeg,image/webp"
+              accept="image/png,image/jpg,image/jpeg,image/webp,application/pdf,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/mp3,audio/wav,audio/webm,audio/ogg"
               multiple
               onChange={(e) => handleFileSelect(e.target.files)}
               className="hidden"
@@ -525,26 +529,59 @@ const ResourceUploadModal = ({ isOpen, onClose, onSuccess }: ResourceUploadModal
           )}
 
 
-          {/* Image Previews */}
+          {/* File Previews */}
           {selectedFiles.length > 0 && (
             <div>
               <p className="text-sm font-medium mb-2" style={{ color: '#171717' }}>
-                Selected Images ({selectedFiles.length}/{MAX_FILES})
+                Selected Files ({selectedFiles.length}/{MAX_FILES})
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                 {selectedFiles.map((file, index) => {
                   const progress = uploadProgress.find((p) => p.fileIndex === index);
+                  const isImage = file.type.startsWith('image/');
+                  const isPDF = file.type === 'application/pdf';
+                  const isVideo = file.type.startsWith('video/');
+                  const isAudio = file.type.startsWith('audio/');
+                  
                   return (
                     <div
                       key={`${file.name}-${index}`}
                       className="relative group rounded-lg overflow-hidden border"
                       style={{ borderColor: '#e5e5e5' }}
                     >
-                      <img
-                        src={URL.createObjectURL(file)}
-                        alt={file.name}
-                        className="w-full h-24 object-cover"
-                      />
+                      {/* File Preview/Icon */}
+                      {isImage ? (
+                        <img
+                          src={URL.createObjectURL(file)}
+                          alt={file.name}
+                          className="w-full h-24 object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-24 flex items-center justify-center" style={{ backgroundColor: '#f8fafc' }}>
+                          {isPDF && (
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2">
+                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                              <polyline points="14 2 14 8 20 8" />
+                              <line x1="16" y1="13" x2="8" y2="13" />
+                              <line x1="16" y1="17" x2="8" y2="17" />
+                              <polyline points="10 9 9 9 8 9" />
+                            </svg>
+                          )}
+                          {isVideo && (
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" strokeWidth="2">
+                              <polygon points="23 7 16 12 23 17 23 7" />
+                              <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                            </svg>
+                          )}
+                          {isAudio && (
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2">
+                              <path d="M9 18V5l12-2v13" />
+                              <circle cx="6" cy="18" r="3" />
+                              <circle cx="18" cy="16" r="3" />
+                            </svg>
+                          )}
+                        </div>
+                      )}
                       {/* Remove Button */}
                       {!isUploading && (
                         <button

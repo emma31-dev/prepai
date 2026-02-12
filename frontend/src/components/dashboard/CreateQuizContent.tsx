@@ -2,14 +2,11 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAtomValue } from "jotai";
 import { authAtom } from "../../store/authAtoms";
-import { getResources, createAudioResource } from "../../services/resourceService";
+import { getResources } from "../../services/resourceService";
 import { generateQuiz } from "../../services/quizService";
 import type { Resource } from "../../types/resource";
 import type { QuizDifficulty } from "../../types/quiz";
 import ScanningAnimation from "./ScanningAnimation";
-import VoiceRecorder from "./VoiceRecorder";
-
-type QuizCreationMode = 'resource' | 'voice';
 
 interface QuizSettings {
   title: string;
@@ -21,19 +18,11 @@ const CreateQuizContent = () => {
   const navigate = useNavigate();
   const auth = useAtomValue(authAtom);
 
-  // Mode selection
-  const [creationMode, setCreationMode] = useState<QuizCreationMode>('resource');
-  const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
-
   // Resource selection state
   const [resources, setResources] = useState<Resource[]>([]);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [isLoadingResources, setIsLoadingResources] = useState(true);
   const [resourceError, setResourceError] = useState<string | null>(null);
-
-  // Voice recording state
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
-  const [recordingDuration, setRecordingDuration] = useState(0);
 
   // Quiz generation state
   const [isGenerating, setIsGenerating] = useState(false);
@@ -138,70 +127,6 @@ const CreateQuizContent = () => {
       
       setGenerationError(friendlyError);
     }
-  };
-
-  // Handle voice recording completion
-  const handleRecordingComplete = async (blob: Blob, duration: number) => {
-    if (!auth.user?.id) {
-      setGenerationError('Please log in to save recordings');
-      return;
-    }
-
-    setAudioBlob(blob);
-    setRecordingDuration(duration);
-    setShowVoiceRecorder(false);
-    setIsGenerating(true);
-    setGenerationProgress(0);
-    setGenerationError(null);
-
-    try {
-      // Simulate progress for UI feedback
-      setGenerationProgress(20);
-
-      // Create audio resource
-      const audioResource = await createAudioResource(
-        blob,
-        `Voice Recording ${new Date().toLocaleDateString()}`,
-        'other', // Default category
-        'Voice Lecture',
-        duration,
-        auth.user.id,
-        auth.accessToken || undefined
-      );
-
-      setGenerationProgress(50);
-
-      // Refresh resources list
-      const userResources = await getResources(auth.user.id, undefined, auth.accessToken || undefined);
-      setResources(userResources);
-
-      setGenerationProgress(100);
-      setIsGenerating(false);
-
-      // Show success and select the new resource
-      setSelectedResource(audioResource);
-      setQuizSettings((prev) => ({
-        ...prev,
-        title: `${audioResource.title} Quiz`,
-      }));
-
-      // Reset audio state
-      setAudioBlob(null);
-      setRecordingDuration(0);
-    } catch (err) {
-      setIsGenerating(false);
-      setGenerationProgress(0);
-      const errorMsg = err instanceof Error ? err.message : 'Failed to save recording';
-      setGenerationError(errorMsg);
-      console.error('Error saving audio resource:', err);
-    }
-  };
-
-  // Handle voice recording cancel
-  const handleRecordingCancel = () => {
-    setShowVoiceRecorder(false);
-    setAudioBlob(null);
-    setRecordingDuration(0);
   };
 
   // Loading state
@@ -361,91 +286,33 @@ const CreateQuizContent = () => {
           Create Quiz
         </h1>
         <p className="text-lg mt-2" style={{ color: "#737373" }}>
-          Generate AI-powered quizzes from your study resources or voice recordings
+          Generate AI-powered quizzes from your study resources
         </p>
       </div>
 
-      {/* Mode Selection Tabs */}
-      <div className="flex gap-2 p-1 rounded-xl" style={{ backgroundColor: "#f8fafc" }}>
-        <button
-          onClick={() => {
-            setCreationMode('resource');
-            setShowVoiceRecorder(false);
-          }}
-          className="flex-1 py-3 px-4 rounded-lg font-semibold transition-all"
-          style={{
-            backgroundColor: creationMode === 'resource' ? "#581c87" : "transparent",
-            color: creationMode === 'resource' ? "#ffffff" : "#64748b",
-          }}
+      {/* Error display */}
+      {(resourceError || generationError) && (
+        <div
+          className="rounded-xl p-4 flex items-center gap-3"
+          style={{ backgroundColor: "#fef2f2", border: "1px solid #fecaca" }}
         >
-          <div className="flex items-center justify-center gap-2">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-            </svg>
-            From Resources
-          </div>
-        </button>
-        <button
-          onClick={() => {
-            setCreationMode('voice');
-            setShowVoiceRecorder(true);
-            setSelectedResource(null);
-          }}
-          className="flex-1 py-3 px-4 rounded-lg font-semibold transition-all"
-          style={{
-            backgroundColor: creationMode === 'voice' ? "#581c87" : "transparent",
-            color: creationMode === 'voice' ? "#ffffff" : "#64748b",
-          }}
-        >
-          <div className="flex items-center justify-center gap-2">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-              <line x1="12" y1="19" x2="12" y2="23" />
-              <line x1="8" y1="23" x2="16" y2="23" />
-            </svg>
-            From Voice Recording
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold" style={{ backgroundColor: "#ea580c", color: "#ffffff" }}>
-              NEW
-            </span>
-          </div>
-        </button>
-      </div>
-
-      {/* Voice Recording Mode */}
-      {showVoiceRecorder && (
-        <VoiceRecorder
-          onRecordingComplete={handleRecordingComplete}
-          onCancel={handleRecordingCancel}
-        />
-      )}
-
-      {/* Resource Mode - Only show when not recording voice */}
-      {!showVoiceRecorder && (
-        <>
-          {/* Error display */}
-          {(resourceError || generationError) && (
-            <div
-              className="rounded-xl p-4 flex items-center gap-3"
-              style={{ backgroundColor: "#fef2f2", border: "1px solid #fecaca" }}
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span style={{ color: "#dc2626" }}>{resourceError || generationError}</span>
+          {generationError && (
+            <button
+              onClick={handleGenerateQuiz}
+              className="ml-auto px-4 py-1 rounded-lg text-sm font-medium"
+              style={{ backgroundColor: "#dc2626", color: "#ffffff" }}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-              <span style={{ color: "#dc2626" }}>{resourceError || generationError}</span>
-              {generationError && (
-                <button
-                  onClick={handleGenerateQuiz}
-                  className="ml-auto px-4 py-1 rounded-lg text-sm font-medium"
-                  style={{ backgroundColor: "#dc2626", color: "#ffffff" }}
-                >
-                  Retry
-                </button>
-              )}
-            </div>
+              Retry
+            </button>
           )}
+        </div>
+      )}
 
       {/* Selected resource preview */}
       {selectedResource ? (
@@ -638,8 +505,6 @@ const CreateQuizContent = () => {
             </button>
           </div>
         </div>
-      )}
-        </>
       )}
     </div>
   );

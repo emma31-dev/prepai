@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { quizService } from "../services/quizService";
 import type { Question, QuizSession, TestResult } from "../types/quiz";
+import MathRenderer from "../components/common/MathRenderer";
 
 type ViewMode = 'quiz' | 'results' | 'solutions';
 
@@ -372,9 +373,9 @@ const Quiz = () => {
               <span className="font-bold text-sm tracking-widest uppercase mb-2 block" style={{ color: "#581c87" }}>
                 Question {currentQuestion + 1} of {result.questions.length}
               </span>
-              <h2 className="text-xl md:text-2xl font-semibold leading-relaxed mb-6" style={{ color: "#1e293b" }}>
-                {currentQ.question}
-              </h2>
+              <div className="text-xl md:text-2xl font-semibold leading-relaxed mb-6" style={{ color: "#1e293b" }}>
+                <MathRenderer content={currentQ.question} />
+              </div>
 
               {/* Options with correct/incorrect styling */}
               <div className="space-y-3 mb-6">
@@ -402,9 +403,9 @@ const Quiz = () => {
                             : "#e2e8f0",
                       }}
                     >
-                      <div className="flex items-center space-x-3">
+                      <div className="flex items-center space-x-3 flex-1">
                         <span 
-                          className="font-semibold text-sm"
+                          className="font-semibold text-sm flex-shrink-0"
                           style={{ 
                             color: showAsCorrect 
                               ? "#16a34a" 
@@ -415,8 +416,8 @@ const Quiz = () => {
                         >
                           {optionLabels[index]}
                         </span>
-                        <span 
-                          className="text-sm"
+                        <div 
+                          className="text-sm flex-1"
                           style={{ 
                             color: showAsCorrect 
                               ? "#16a34a" 
@@ -425,8 +426,8 @@ const Quiz = () => {
                                 : "#475569" 
                           }}
                         >
-                          {option}
-                        </span>
+                          <MathRenderer content={option} inline />
+                        </div>
                       </div>
                       <div className="flex items-center space-x-2">
                         {isUserAnswer && (
@@ -450,15 +451,106 @@ const Quiz = () => {
                 })}
               </div>
 
-              {/* Explanation */}
-              <div 
-                className="p-4 rounded-xl"
-                style={{ backgroundColor: "rgba(88, 28, 135, 0.05)", border: "1px solid rgba(88, 28, 135, 0.1)" }}
-              >
-                <h3 className="font-semibold text-sm mb-2" style={{ color: "#581c87" }}>Explanation</h3>
-                <p className="text-sm leading-relaxed" style={{ color: "#475569" }}>
-                  {currentQ.explanation}
-                </p>
+              {/* Explanation Section - Enhanced with Gap Analysis */}
+              <div className="space-y-4">
+                {/* Brief Explanation */}
+                <div 
+                  className="p-4 rounded-xl"
+                  style={{ backgroundColor: "rgba(88, 28, 135, 0.05)", border: "1px solid rgba(88, 28, 135, 0.1)" }}
+                >
+                  <h3 className="font-semibold text-sm mb-2" style={{ color: "#581c87" }}>Quick Explanation</h3>
+                  <div className="text-sm leading-relaxed" style={{ color: "#475569" }}>
+                    <MathRenderer content={currentQ.explanation} />
+                  </div>
+                </div>
+
+                {/* Detailed Explanation - Gap Finder */}
+                {currentQ.detailedExplanation && (
+                  <div 
+                    className="p-5 rounded-xl"
+                    style={{ backgroundColor: "#ffffff", border: "2px solid rgba(88, 28, 135, 0.15)" }}
+                  >
+                    <div className="flex items-center gap-2 mb-3">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#581c87" strokeWidth="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                        <line x1="12" y1="17" x2="12.01" y2="17" />
+                      </svg>
+                      <h3 className="font-bold text-base" style={{ color: "#581c87" }}>Gap Analysis - Understanding Your Mistake</h3>
+                    </div>
+                    <div className="text-sm leading-relaxed mb-4" style={{ color: "#334155" }}>
+                      <MathRenderer content={currentQ.detailedExplanation} />
+                    </div>
+                  </div>
+                )}
+
+                {/* Page Reference */}
+                {currentQ.pageReference && (
+                  <div 
+                    className="p-4 rounded-xl flex items-start gap-3"
+                    style={{ backgroundColor: "#fef3c7", border: "1px solid #fbbf24" }}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" className="flex-shrink-0 mt-0.5">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    </svg>
+                    <div>
+                      <h4 className="font-semibold text-sm mb-1" style={{ color: "#92400e" }}>Source Reference</h4>
+                      <p className="text-sm" style={{ color: "#78350f" }}>
+                        {currentQ.pageReference}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Concepts Tested */}
+                {currentQ.conceptsTested && currentQ.conceptsTested.length > 0 && (
+                  <div 
+                    className="p-4 rounded-xl"
+                    style={{ backgroundColor: "#dbeafe", border: "1px solid #3b82f6" }}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                        <polyline points="22 4 12 14.01 9 11.01" />
+                      </svg>
+                      <h4 className="font-semibold text-sm" style={{ color: "#1e40af" }}>Key Concepts Tested</h4>
+                    </div>
+                    <ul className="space-y-1">
+                      {currentQ.conceptsTested.map((concept, idx) => (
+                        <li key={idx} className="text-sm flex items-start gap-2" style={{ color: "#1e3a8a" }}>
+                          <span className="text-blue-500 mt-1">•</span>
+                          <span>{concept}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Common Mistakes */}
+                {!isCorrect && currentQ.commonMistakes && currentQ.commonMistakes.length > 0 && (
+                  <div 
+                    className="p-4 rounded-xl"
+                    style={{ backgroundColor: "#fee2e2", border: "1px solid #ef4444" }}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                        <line x1="12" y1="9" x2="12" y2="13" />
+                        <line x1="12" y1="17" x2="12.01" y2="17" />
+                      </svg>
+                      <h4 className="font-semibold text-sm" style={{ color: "#991b1b" }}>Common Mistakes to Avoid</h4>
+                    </div>
+                    <ul className="space-y-1">
+                      {currentQ.commonMistakes.map((mistake, idx) => (
+                        <li key={idx} className="text-sm flex items-start gap-2" style={{ color: "#7f1d1d" }}>
+                          <span className="text-red-500 mt-1">•</span>
+                          <span>{mistake}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </div>
           </main>
@@ -600,9 +692,9 @@ const Quiz = () => {
             <span className="font-bold text-sm tracking-widest uppercase mb-2 block" style={{ color: "#581c87" }}>
               Question {currentQuestion + 1}
             </span>
-            <h2 className="text-xl md:text-2xl font-semibold leading-relaxed mb-6" style={{ color: "#1e293b" }}>
-              {question.question}
-            </h2>
+            <div className="text-xl md:text-2xl font-semibold leading-relaxed mb-6" style={{ color: "#1e293b" }}>
+              <MathRenderer content={question.question} />
+            </div>
 
             {/* Options */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 flex-1">
@@ -622,11 +714,13 @@ const Quiz = () => {
                       boxShadow: isSelected ? "0 10px 15px -3px rgba(88, 28, 135, 0.1)" : "none",
                     }}
                   >
-                    <div className="flex items-center space-x-3">
-                      <span className="font-semibold text-sm" style={{ color: isSelected ? "#581c87" : "#64748b" }}>
+                    <div className="flex items-center space-x-3 flex-1">
+                      <span className="font-semibold text-sm flex-shrink-0" style={{ color: isSelected ? "#581c87" : "#64748b" }}>
                         {optionLabels[index]}
                       </span>
-                      <span className="text-sm text-left" style={{ color: isSelected ? "#581c87" : "#475569" }}>{option}</span>
+                      <div className="text-sm text-left flex-1" style={{ color: isSelected ? "#581c87" : "#475569" }}>
+                        <MathRenderer content={option} inline />
+                      </div>
                     </div>
                     <div
                       className="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors shrink-0"

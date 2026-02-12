@@ -6,6 +6,7 @@ import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import VerifyEmail from './pages/VerifyEmail';
+import GoogleCallback from './pages/GoogleCallback';
 import Quiz from './pages/Quiz';
 import ProctoredQuiz from './components/quiz/ProctoredQuiz';
 import { useAuth } from './hooks/useAuth';
@@ -52,6 +53,7 @@ function App() {
               <Route path="/auth/login" element={<Login />} />
               <Route path="/auth/signup" element={<Signup />} />
               <Route path="/auth/verify" element={<VerifyEmail />} />
+              <Route path="/auth/callback" element={<GoogleCallback />} />
               <Route path="/dashboard/*" element={
                 <ProtectedRoute requireEmailVerification={false}>
                   <Dashboard />
